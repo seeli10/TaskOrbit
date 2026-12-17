@@ -1,4 +1,4 @@
-package com.example.service;
+package com.taskorbit.service;
 
 import com.taskorbit.integration.entity.User;
 import com.taskorbit.integration.repository.UserRepository;
