@@ -1,5 +1,7 @@
 package com.example.service;
 
+import com.taskorbit.integration.entity.User;
+import com.taskorbit.integration.repository.UserRepository;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -16,7 +18,7 @@ public class AuthService {
             throw new IllegalArgumentException("Email and password required");
         }
 
-        User user = userRepository.findByEmail(email)
+        User user = userRepository.findByUsername(email)
                 .orElseThrow(() -> new InvalidCredentialsException("Invalid email"));
 
         if (!user.getPassword().equals(password)) {
