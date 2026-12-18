@@ -1,6 +1,7 @@
 package com.taskorbit.controller;
 
 import com.taskorbit.model.User;
+import com.taskorbit.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -15,20 +16,19 @@ import java.util.Map;
 @CrossOrigin
 public class AuthController {
 
-    // Temporary users for testing. Later, replace with a call to AuthService.
-    private static final Map<String, String> USERS = Map.of(
-            "admin", "admin123",
-            "demo", "demo123");
+    private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
 
     @PostMapping("/login")
     public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody User user) {
         String username = user.getUsername().trim();
 
-        // TODO: later -> String result = authService.login(username, user.getPassword());
-        String expected = USERS.get(username);
-        boolean valid = expected != null && expected.equals(user.getPassword());
-
-        if (!valid) {
+        try {
+            authService.login(username, user.getPassword());
+        } catch (IllegalArgumentException e) {
             return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                     .body(Map.of("success", false, "message", "Invalid username or password."));
         }
