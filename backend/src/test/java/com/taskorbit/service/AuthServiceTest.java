@@ -1,6 +1,6 @@
 package com.taskorbit.service;
 
-import com.taskorbit.integration.entity.User;
+import com.taskorbit.model.User;
 import com.taskorbit.integration.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
