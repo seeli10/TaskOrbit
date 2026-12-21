@@ -14,9 +14,10 @@ export async function login(username, password) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ username, password }),
     });
-  } catch {
+  } catch (error) {
     throw new Error(
       "Unable to reach the server. Please make sure the backend is running.",
+      { cause: error },
     );
   }
 
@@ -33,6 +34,10 @@ export async function login(username, password) {
         ? result.message
         : "Unable to sign in. Please check your details and try again.",
     );
+  }
+
+  if (typeof result.username !== "string" || !result.username.trim()) {
+    throw new Error("The server response did not include a username.");
   }
 
   return result;

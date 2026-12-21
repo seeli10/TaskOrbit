@@ -1,19 +1,29 @@
 import LoginForm from "../components/login/LoginForm.jsx";
-import "../styles/login.css";
 
-export default function LoginPage() {
+export default function LoginPage({ onLogin }) {
   return (
     <main className="login-page">
       <section className="login-card" aria-labelledby="login-title">
-        <div className="brand-mark" aria-hidden="true">
-          T
+        <a className="login-brand" href="/" aria-label="TaskOrbit home">
+          <span className="brand-symbol" aria-hidden="true">
+            T
+          </span>
+          <span>TaskOrbit</span>
+        </a>
+
+        <div className="login-heading">
+          <p className="section-kicker">EMPLOYEE WORKSPACE</p>
+          <h1 id="login-title">Welcome back</h1>
+          <p>Sign in with your TaskOrbit account to continue.</p>
         </div>
-        <p className="eyebrow">TASKORBIT WORKSPACE</p>
-        <h1 id="login-title">Welcome back</h1>
-        <p className="login-intro">Sign in with your account to continue.</p>
-        <LoginForm />
-        <p className="login-footer">Secure access to your TaskOrbit workspace</p>
+
+        <LoginForm onLogin={onLogin} />
+
+        <p className="login-security-note">
+          Your sign-in is verified by the TaskOrbit backend.
+        </p>
       </section>
+      <p className="login-page-caption">TaskOrbit employee workspace</p>
     </main>
   );
 }

@@ -70,3 +70,30 @@ Open the Vite URL printed in the terminal, usually `http://localhost:5173`.
 - If the frontend and backend run on different computers, replace `localhost`
   with the backend computer's reachable IP address or hostname. The backend
   must also allow requests from the frontend's origin.
+
+
+Open pgAdmin, select taskorbit_database, and open Query Tool.
+Run:
+CREATE TABLE public.users (
+    username VARCHAR(100) PRIMARY KEY,
+    password_hash TEXT NOT NULL
+);
+
+For a local login test, add a throwaway account:
+
+INSERT INTO public.users (username, password_hash)
+VALUES ('demo', 'temporary-test-password');
+
+## Current backend integration
+
+The frontend uses the existing `POST /api/auth/login` endpoint and the
+`VITE_API_BASE_URL` environment variable. The backend currently provides no
+employee-profile, task, sprint, or notification endpoints. The dashboard,
+task list, sprint views, and notification dropdown use clearly labelled local
+demo data; they are not backend records and task changes are not persisted.
+The profile displays only the username returned by sign-in, with placeholders
+for employee details the API does not provide.
+
+The employee Overview uses Tailwind CSS utilities and Lucide icons.
+Critical appears only in local example data; the shared backend priority
+contract supports HIGH, MEDIUM, and LOW.
