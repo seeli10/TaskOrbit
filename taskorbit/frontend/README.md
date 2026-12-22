@@ -1,58 +1,52 @@
-# TaskOrbit Frontend and Backend
+# TaskOrbit – Frontend & Backend
 
-This project has a React/Vite frontend and a Spring Boot backend. Run them in
-separate terminals.
+TaskOrbit is a project management application built using **React, Vite, and Spring Boot**.
 
-## Prerequisites
+## Requirements
 
 - Node.js and npm
 - Java 17 or later
 - Maven
 - PostgreSQL
 
-## Configure the frontend API URL
+## 1. Database Setup
 
-The frontend reads `VITE_API_BASE_URL` from an environment file in this
-directory. Create `frontend/.env` from the example:
+1. Open pgAdmin.
+2. Create a database named `taskorbit_database`.
+3. Open Query Tool and run:
 
-```powershell
-cd frontend
-Copy-Item .env.example .env
+```sql
+CREATE TABLE public.users (
+    username VARCHAR(100) PRIMARY KEY,
+    password_hash TEXT NOT NULL
+);
 ```
 
-The `.env` file should contain:
+For testing, create a demo account:
 
-```env
-VITE_API_BASE_URL=http://localhost:8080
+```sql
+INSERT INTO public.users (username, password_hash)
+VALUES ('demo', 'demo1234');
 ```
 
-The example URL assumes the backend is running on the same computer at port
-8080. The `.env` file is local and should not be committed. Restart Vite after
-changing it.
+Make sure your PostgreSQL credentials are correctly configured in:
 
-## Configure PostgreSQL
+`backend/src/main/resources/application.properties`
 
-The backend expects PostgreSQL at `localhost:5432` and a database named
-`taskorbit_database`. Create that database if needed. If your local PostgreSQL
-username, password, host, or port differ from the backend configuration, update
-`backend/src/main/resources/application.properties` locally. Do not commit
-database passwords or other secrets.
+## 2. Run the Backend
 
-## Install and run
-
-Run these commands from the repository root (`TaskOrbit`). Keep both processes
-running in separate terminals.
-
-**Terminal 1 — backend:**
+Open a terminal:
 
 ```powershell
 cd backend
 mvn spring-boot:run
 ```
 
-The backend should start at `http://localhost:8080`.
+Backend URL: `http://localhost:8080`
 
-**Terminal 2 — frontend:**
+## 3. Run the Frontend
+
+Open another terminal:
 
 ```powershell
 cd frontend
@@ -60,13 +54,45 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal, usually `http://localhost:5173`.
+Frontend URL: `http://localhost:5173`
 
-## If the frontend cannot reach the backend
+## 4. Environment Configuration
 
-- Confirm the backend started successfully and PostgreSQL is running.
-- Confirm `frontend/.env` contains the correct `VITE_API_BASE_URL`.
-- Restart `npm run dev` after creating or changing `.env`.
-- If the frontend and backend run on different computers, replace `localhost`
-  with the backend computer's reachable IP address or hostname. The backend
-  must also allow requests from the frontend's origin.
+Copy `.env.example` to `.env` inside the frontend folder.
+
+Set the backend URL:
+
+```env
+VITE_API_BASE_URL=http://localhost:8080
+```
+
+## 5. Login
+
+The login page uses the backend API:
+
+```text
+POST /api/auth/login
+```
+
+The backend must be running to sign in.
+
+## 6. Features
+
+- Dashboard
+- Trackers
+- Iterations & Backlog
+- Kanban Board
+- Ticket Details
+- Create and Edit Tickets
+- Sprint Folder Management
+
+## Note
+
+- Login authentication is handled by the Spring Boot backend.
+- Dashboard and ticket data currently use mock data.
+- Changes remain in React state during the current browser session.
+- Employee management is outside the current frontend scope.
+
+---
+
+**TaskOrbit – Project Management Made Simple.**
