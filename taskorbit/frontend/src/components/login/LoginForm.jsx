@@ -35,9 +35,9 @@ export default function LoginForm({ onLogin }) {
   }
 
   return (
-    <form className="login-form" onSubmit={handleSubmit} aria-busy={loading}>
-      <div className="form-field">
-        <label htmlFor="username">Username</label>
+    <form className="space-y-4" onSubmit={handleSubmit} aria-busy={loading}>
+      <div>
+        <label htmlFor="username" className="block text-sm font-medium text-slate-700">Username</label>
         <input
           autoComplete="username"
           autoCapitalize="none"
@@ -47,15 +47,16 @@ export default function LoginForm({ onLogin }) {
             setUsername(event.target.value);
             setErrorMessage("");
           }}
+          className="mt-1.5 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
           placeholder="Enter your username"
           required
           value={username}
         />
       </div>
 
-      <div className="form-field">
-        <label htmlFor="password">Password</label>
-        <div className="password-field">
+      <div>
+        <label htmlFor="password" className="block text-sm font-medium text-slate-700">Password</label>
+        <div className="relative mt-1.5">
           <input
             autoComplete="current-password"
             id="password"
@@ -64,6 +65,7 @@ export default function LoginForm({ onLogin }) {
               setPassword(event.target.value);
               setErrorMessage("");
             }}
+            className="w-full rounded-lg border border-slate-300 px-3 py-2.5 pr-14 text-sm text-slate-900 shadow-sm outline-none placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
             placeholder="Enter your password"
             required
             type={showPassword ? "text" : "password"}
@@ -72,7 +74,7 @@ export default function LoginForm({ onLogin }) {
           <button
             aria-label={showPassword ? "Hide password" : "Show password"}
             aria-pressed={showPassword}
-            className="password-toggle"
+            className="absolute inset-y-0 right-0 px-3 text-xs font-medium text-slate-500 hover:text-blue-700"
             onClick={() => setShowPassword((visible) => !visible)}
             type="button"
           >
@@ -81,10 +83,14 @@ export default function LoginForm({ onLogin }) {
         </div>
       </div>
 
-      <button className="primary-button login-submit" disabled={loading} type="submit">
+      <button
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+        disabled={loading}
+        type="submit"
+      >
         {loading ? (
           <>
-            <span className="button-spinner" aria-hidden="true" />
+            <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
             Signing in
           </>
         ) : (
@@ -93,7 +99,7 @@ export default function LoginForm({ onLogin }) {
       </button>
 
       {errorMessage && (
-        <p className="form-error" role="alert">
+        <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-700" role="alert">
           {errorMessage}
         </p>
       )}
