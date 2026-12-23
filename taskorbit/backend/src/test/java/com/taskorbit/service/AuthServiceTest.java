@@ -20,7 +20,7 @@ class AuthServiceTest {
     private User user(String username, String password) {
         User u = new User();
         u.setUsername(username);
-        u.setPassword(password);
+        u.setPassword(new org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder().encode(password));
         return u;
     }
 
