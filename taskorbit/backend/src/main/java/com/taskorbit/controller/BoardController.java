@@ -13,7 +13,6 @@ import com.taskorbit.model.BoardModel.TicketRequest;
 import com.taskorbit.model.BoardModel.UserSummary;
 
 import jakarta.validation.Valid;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -39,7 +38,7 @@ public class BoardController {
         this.store = store;
     }
 
-    // GET all tickets with filters
+    // GET ALL TICKETS WITH FILTERS
     @GetMapping("/tickets")
     public List<Ticket> list(
             @RequestParam(required = false) String search,
@@ -68,7 +67,7 @@ public class BoardController {
                 .toList();
     }
 
-    // GET ticket progress
+    // GET TICKET PROGRESS
     @GetMapping("/tickets/progress")
     public TicketProgress progress(
             @RequestParam(required = false) String iterationId) {
@@ -87,7 +86,7 @@ public class BoardController {
         return new TicketProgress(done, total, percentage);
     }
 
-    // GET ticket options
+    // GET TICKET OPTIONS
     @GetMapping("/tickets/options")
     public Map<String, Object> options() {
         return Map.of(
@@ -98,7 +97,7 @@ public class BoardController {
         );
     }
 
-    // GET ticket by ID
+    // GET TICKET BY ID
     @GetMapping("/tickets/{id}")
     public ResponseEntity<?> get(@PathVariable long id) {
         return ticketRepository.findById(id)
@@ -106,7 +105,7 @@ public class BoardController {
                 .orElseGet(() -> notFound(id));
     }
 
-    // CREATE ticket - saves in PostgreSQL
+    // CREATE TICKET - POSTGRESQL
     @PostMapping("/tickets")
     public ResponseEntity<?> create(
             @Valid @RequestBody TicketRequest request) {
@@ -121,7 +120,7 @@ public class BoardController {
         return ResponseEntity.status(HttpStatus.CREATED).body(ticket);
     }
 
-    // UPDATE ticket
+    // UPDATE TICKET
     @PutMapping("/tickets/{id}")
     public ResponseEntity<?> update(
             @PathVariable long id,
@@ -157,7 +156,7 @@ public class BoardController {
                 .orElseGet(() -> notFound(id));
     }
 
-    // CHANGE ticket status
+    // CHANGE TICKET STATUS
     @PatchMapping("/tickets/{id}/status")
     public ResponseEntity<?> changeStatus(
             @PathVariable long id,
@@ -194,7 +193,7 @@ public class BoardController {
                 .orElseGet(() -> notFound(id));
     }
 
-    // MOVE ticket to another iteration
+    // MOVE TICKET TO ITERATION
     @PatchMapping("/tickets/{id}/iteration")
     public ResponseEntity<?> move(
             @PathVariable long id,
@@ -230,7 +229,7 @@ public class BoardController {
                 .orElseGet(() -> notFound(id));
     }
 
-    // DELETE ticket
+    // DELETE TICKET
     @DeleteMapping("/tickets/{id}")
     public ResponseEntity<?> delete(@PathVariable long id) {
 
@@ -242,7 +241,7 @@ public class BoardController {
                 Map.of("success", true, "message", "Ticket deleted."));
     }
 
-    // USERS - existing Store functionality
+    // USERS
     @GetMapping("/users")
     public List<UserSummary> users() {
         return store.users();
