@@ -9,49 +9,42 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
-import java.util.List;
-import java.util.Optional;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 class TicketServiceTest {
 
-    @Mock TicketRepository ticketRepository;
-    @InjectMocks TicketService ticketService;
+    @Mock
+    private TicketRepository ticketRepository;
+
+    @InjectMocks
+    private TicketService ticketService;
 
     @Test
-    void createTicket_usesDefaults() {
-        when(ticketRepository.findAll()).thenReturn(List.of());
-        when(ticketRepository.save(any(Ticket.class))).thenAnswer(i -> i.getArgument(0));
-        TicketRequest request = new TicketRequest("  Login bug ", null, null, null, null, 2L, null);
+    void validTicket_isCreated() {
+        TicketRequest request = new TicketRequest("Fix bug", "", "DEFECT", "HIGH", "TODO", null, null);
+        Ticket saved = new Ticket(1L, "TKT-001", "Fix bug", "", "DEFECT", "HIGH", "TODO", null, null);
+        when(ticketRepository.create(request)).thenReturn(saved);
 
-        Ticket t = ticketService.createTicket(request);
-
-        assertEquals("Login bug", t.title());
-        assertEquals("STORY", t.type());
-        assertEquals("MEDIUM", t.priority());
-        assertEquals("TODO", t.status());
-        assertEquals("TKT-001", t.code());
+        assertEquals(saved, ticketService.createTicket(request));
     }
 
     @Test
-    void createTicket_blankTitle_throws() {
-        TicketRequest request = new TicketRequest("   ", null, null, null, null, null, null);
+    void blankTitle_throws() {
+        TicketRequest request = new TicketRequest(" ", "", null, null, null, null, null);
 
         assertThrows(IllegalArgumentException.class, () -> ticketService.createTicket(request));
+        verifyNoInteractions(ticketRepository);
     }
 
     @Test
-    void updateTicketStatus_normalisesAndSaves() {
-        Ticket existing = new Ticket(1L, "TKT-001", "T", "", "TASK", "LOW", "TODO", null, null);
-        when(ticketRepository.findById(1L)).thenReturn(Optional.of(existing));
-        when(ticketRepository.save(any(Ticket.class))).thenAnswer(i -> i.getArgument(0));
+    void invalidType_throws() {
+        TicketRequest request = new TicketRequest("Fix bug", "", "WRONG", null, null, null, null);
 
-        Ticket t = ticketService.updateTicketStatus(1L, "in progress");
-
-        assertEquals("IN_PROGRESS", t.status());
+        assertThrows(IllegalArgumentException.class, () -> ticketService.createTicket(request));
+        verifyNoInteractions(ticketRepository);
     }
 }

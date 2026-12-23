@@ -2,6 +2,7 @@
 package com.taskorbit.controller;
 
 import com.taskorbit.integration.repository.TicketRepository;
+import com.taskorbit.service.TicketService;
 import com.taskorbit.model.BoardModel;
 import com.taskorbit.model.BoardModel.MoveRequest;
 import com.taskorbit.model.BoardModel.StatusRequest;
@@ -29,10 +30,12 @@ import java.util.Optional;
 public class BoardController {
 
     private final TicketRepository ticketRepository;
+    private final TicketService ticketService;
     private final Store store;
 
-    public BoardController(TicketRepository ticketRepository, Store store) {
+    public BoardController(TicketRepository ticketRepository, Store store, TicketService ticketService) {
         this.ticketRepository = ticketRepository;
+        this.ticketService = ticketService;
         this.store = store;
     }
 
@@ -113,7 +116,7 @@ public class BoardController {
             return badRequest(error);
         }
 
-        Ticket ticket = ticketRepository.create(request);
+        Ticket ticket = ticketService.createTicket(request);
 
         return ResponseEntity.status(HttpStatus.CREATED).body(ticket);
     }
