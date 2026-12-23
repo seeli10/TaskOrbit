@@ -96,21 +96,27 @@ public final class BoardModel {
         public Store() {
             LocalDate today = LocalDate.now();
 
-            users.add(new UserSummary(1, "jeyasili", "Jeyasili", "EMPLOYEE", true));
-            users.add(new UserSummary(2, "jebastin", "Jebastin", "EMPLOYEE", true));
-            users.add(new UserSummary(3, "admin", "Admin", "ADMIN", true));
-            users.add(new UserSummary(4, "demo", "Demo", "EMPLOYEE", true));
+            users.add(new UserSummary(1, "demo", "Demo Employee", "EMPLOYEE", true));
+            users.add(new UserSummary(2, "jeyasili", "Jeyasili", "EMPLOYEE", true));
+            users.add(new UserSummary(3, "rajasri", "Raja Sri", "EMPLOYEE", true));
+            users.add(new UserSummary(4, "bencyregilin", "Bencyregilin", "EMPLOYEE", true));
+            users.add(new UserSummary(5, "amalaanisha", "Amalaanisha", "EMPLOYEE", true));
+            users.add(new UserSummary(6, "jebastin", "Jebastin", "EMPLOYEE", true));
+            users.add(new UserSummary(7, "admin", "Admin", "ADMIN", true));
 
-            iterations.put(1L, new Iteration(1, "Sprint 12", today.minusDays(7), today.plusDays(7),
+            iterations.put(1L, new Iteration(1, "Sprint 01", today.minusDays(7), today.plusDays(7),
                     "Ship the login flow and the dashboard."));
-            iterations.put(2L, new Iteration(2, "Sprint 13", today.plusDays(8), today.plusDays(21),
+            iterations.put(2L, new Iteration(2, "Sprint 02", today.plusDays(8), today.plusDays(21),
                     "Kanban board and ticket editing."));
 
             // Backlog (iterationId = null)
             seed(44, "Fix login validation",        "DEFECT",  "HIGH",   "TODO",        1L, null);
             seed(48, "Create reusable ticket card", "FEATURE", "LOW",    "TODO",        2L, null);
-            seed(51, "Add ticket search filter",    "FEATURE", "LOW",    "TODO",        1L, null);
-            // Sprint 12
+            seed(51, "Check date formatting",       "DEFECT",  "LOW",    "TODO",        4L, null);
+            // Sprint 01
+            seed(1,  "Build dashboard",             "STORY",   "MEDIUM", "TODO",        4L, 1L);
+            seed(42, "Build login screen",          "STORY",   "MEDIUM", "IN_PROGRESS", 4L, 1L);
+            seed(43, "Build folder screen",         "STORY",   "MEDIUM", "IN_PROGRESS", 4L, 1L);
             seed(45, "Build login API",             "FEATURE", "HIGH",   "DONE",        1L, 1L);
             seed(46, "Connect React to backend",    "TASK",    "MEDIUM", "IN_PROGRESS", 2L, 1L);
             seed(47, "Create dashboard cards",      "FEATURE", "HIGH",   "IN_PROGRESS", 1L, 1L);
