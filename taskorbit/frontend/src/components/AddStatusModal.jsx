@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { X } from "lucide-react";
-import { KANBAN_COLORS } from "../data/mockData.js";
+import { KANBAN_COLORS } from "../constants/ui.js";
 import Modal from "./Modal.jsx";
 import { MAX_KANBAN_COLUMNS } from "../constants/ui.js";
 import { normalizeStatusId } from "../services/statusConfigService.js";

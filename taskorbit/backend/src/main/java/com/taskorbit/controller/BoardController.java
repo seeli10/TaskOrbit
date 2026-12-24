@@ -1,17 +1,32 @@
 
 package com.taskorbit.controller;
 
+import com.taskorbit.integration.repository.IterationRepository;
+import com.taskorbit.integration.repository.StatusConfigRepository;
 import com.taskorbit.integration.repository.TicketRepository;
+import com.taskorbit.integration.repository.UserRepository;
 import com.taskorbit.model.BoardModel;
+import com.taskorbit.model.BoardModel.ActiveRequest;
 import com.taskorbit.model.BoardModel.MoveRequest;
+import com.taskorbit.model.BoardModel.PermissionsRequest;
+import com.taskorbit.model.BoardModel.PasswordUpdateRequest;
 import com.taskorbit.model.BoardModel.StatusRequest;
-import com.taskorbit.model.BoardModel.Store;
+import com.taskorbit.model.BoardModel.StatusConfig;
 import com.taskorbit.model.BoardModel.Ticket;
 import com.taskorbit.model.BoardModel.TicketProgress;
 import com.taskorbit.model.BoardModel.TicketRequest;
+import com.taskorbit.model.BoardModel.UserCreateRequest;
 import com.taskorbit.model.BoardModel.UserSummary;
+import com.taskorbit.model.BoardModel.UserUpdateRequest;
+import com.taskorbit.model.IterationModel.Iteration;
+import com.taskorbit.model.IterationModel.IterationRequest;
+import com.taskorbit.model.User;
 
 import jakarta.validation.Valid;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -21,22 +36,43 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @RestController
 @RequestMapping("/api")
-@CrossOrigin
 public class BoardController {
 
-    private final TicketRepository ticketRepository;
-    private final Store store;
+    private static final Set<String> PERMISSION_KEYS = Set.of(
+            "canCreateTicket",
+            "canEditTicket",
+            "canCreateEditSprint",
+            "canMoveSprint",
+            "canManageKanbanStatuses"
+    );
 
-    public BoardController(TicketRepository ticketRepository, Store store) {
+    private final TicketRepository ticketRepository;
+    private final UserRepository userRepository;
+    private final IterationRepository iterationRepository;
+    private final StatusConfigRepository statusConfigRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    public BoardController(
+            TicketRepository ticketRepository,
+            UserRepository userRepository,
+            IterationRepository iterationRepository,
+            StatusConfigRepository statusConfigRepository,
+            PasswordEncoder passwordEncoder
+    ) {
         this.ticketRepository = ticketRepository;
-        this.store = store;
+        this.userRepository = userRepository;
+        this.iterationRepository = iterationRepository;
+        this.statusConfigRepository = statusConfigRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     // GET ALL TICKETS WITH FILTERS
     @GetMapping("/tickets")
+    @PreAuthorize("isAuthenticated()")
     public List<Ticket> list(
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String status,
@@ -66,6 +102,7 @@ public class BoardController {
 
     // GET TICKET PROGRESS
     @GetMapping("/tickets/progress")
+    @PreAuthorize("isAuthenticated()")
     public TicketProgress progress(
             @RequestParam(required = false) String iterationId) {
 
@@ -85,10 +122,17 @@ public class BoardController {
 
     // GET TICKET OPTIONS
     @GetMapping("/tickets/options")
+    @PreAuthorize("isAuthenticated()")
     public Map<String, Object> options() {
+        List<StatusConfig> statuses = statusConfigRepository.findAll();
         return Map.of(
-                "statuses", BoardModel.STATUSES,
-                "statusLabels", BoardModel.STATUS_LABELS,
+                "statuses", statuses.stream().map(StatusConfig::id).toList(),
+                "statusLabels", statuses.stream().collect(
+                        java.util.stream.Collectors.toMap(
+                                StatusConfig::id,
+                                StatusConfig::label
+                        )
+                ),
                 "priorities", BoardModel.PRIORITIES,
                 "types", BoardModel.TYPES
         );
@@ -96,6 +140,7 @@ public class BoardController {
 
     // GET TICKET BY ID
     @GetMapping("/tickets/{id}")
+    @PreAuthorize("isAuthenticated()")
     public ResponseEntity<?> get(@PathVariable long id) {
         return ticketRepository.findById(id)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
@@ -104,6 +149,7 @@ public class BoardController {
 
     // CREATE TICKET - POSTGRESQL
     @PostMapping("/tickets")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canCreateTicket')")
     public ResponseEntity<?> create(
             @Valid @RequestBody TicketRequest request) {
 
@@ -119,6 +165,7 @@ public class BoardController {
 
     // UPDATE TICKET
     @PutMapping("/tickets/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canEditTicket')")
     public ResponseEntity<?> update(
             @PathVariable long id,
             @Valid @RequestBody TicketRequest request) {
@@ -143,9 +190,7 @@ public class BoardController {
                 blank(request.priority()) ? old.priority() : request.priority(),
                 blank(request.status()) ? old.status() : request.status(),
                 request.assignedToId(),
-                request.iterationId() == null
-                        ? old.iterationId()
-                        : request.iterationId()
+                request.iterationId()
         );
 
         return ticketRepository.update(id, updatedRequest)
@@ -155,13 +200,15 @@ public class BoardController {
 
     // CHANGE TICKET STATUS
     @PatchMapping("/tickets/{id}/status")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canEditTicket')")
     public ResponseEntity<?> changeStatus(
             @PathVariable long id,
             @Valid @RequestBody StatusRequest request) {
 
         String status = BoardModel.norm(request.status());
 
-        if (!BoardModel.STATUSES.contains(status)) {
+        if (statusConfigRepository.findAll().stream()
+                .noneMatch(config -> config.id().equals(status))) {
             return badRequest(
                     "Status must be one of: " +
                     String.join(", ", BoardModel.STATUSES));
@@ -192,12 +239,13 @@ public class BoardController {
 
     // MOVE TICKET TO ITERATION
     @PatchMapping("/tickets/{id}/iteration")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canMoveSprint')")
     public ResponseEntity<?> move(
             @PathVariable long id,
             @RequestBody MoveRequest request) {
 
         if (request.iterationId() != null &&
-                !store.iterationExists(request.iterationId())) {
+                iterationRepository.findById(request.iterationId()).isEmpty()) {
             return badRequest(
                     "Sprint folder " + request.iterationId() +
                     " does not exist.");
@@ -228,6 +276,7 @@ public class BoardController {
 
     // DELETE TICKET
     @DeleteMapping("/tickets/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canEditTicket')")
     public ResponseEntity<?> delete(@PathVariable long id) {
 
         if (!ticketRepository.delete(id)) {
@@ -238,27 +287,204 @@ public class BoardController {
                 Map.of("success", true, "message", "Ticket deleted."));
     }
 
+    // ITERATIONS
+    @GetMapping("/iterations")
+    @PreAuthorize("isAuthenticated()")
+    public List<Iteration> iterations() {
+        return iterationRepository.findAll();
+    }
+
+    @PostMapping("/iterations")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canCreateEditSprint')")
+    public ResponseEntity<?> createIteration(
+            @Valid @RequestBody IterationRequest request
+    ) {
+        if (request.endDate().isBefore(request.startDate())) {
+            return badRequest("End date must be on or after the start date.");
+        }
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(iterationRepository.create(request));
+    }
+
+    @PutMapping("/iterations/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canCreateEditSprint')")
+    public ResponseEntity<?> updateIteration(
+            @PathVariable long id,
+            @Valid @RequestBody IterationRequest request
+    ) {
+        if (request.endDate().isBefore(request.startDate())) {
+            return badRequest("End date must be on or after the start date.");
+        }
+        return iterationRepository.update(id, request)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("success", false, "message", "Iteration not found.")));
+    }
+
+    @DeleteMapping("/iterations/{id}")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canCreateEditSprint')")
+    public ResponseEntity<?> deleteIteration(@PathVariable long id) {
+        if (!iterationRepository.delete(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "Iteration not found."));
+        }
+        return ResponseEntity.ok(
+                Map.of("success", true, "message", "Iteration deleted."));
+    }
+
+    // STATUS CONFIGURATION
+    @GetMapping("/status-config")
+    @PreAuthorize("isAuthenticated()")
+    public List<StatusConfig> statusConfig() {
+        return statusConfigRepository.findAll();
+    }
+
+    @PutMapping("/status-config")
+    @PreAuthorize("hasRole('ADMIN') or hasAuthority('canManageKanbanStatuses')")
+    public ResponseEntity<?> saveStatusConfig(
+            @Valid @RequestBody List<StatusConfig> statuses
+    ) {
+        if (statuses.size() < 4 || statuses.size() > 10) {
+            return badRequest("Kanban status count must be between 4 and 10.");
+        }
+        statusConfigRepository.replaceAll(statuses);
+        return ResponseEntity.ok(statusConfigRepository.findAll());
+    }
+
     // USERS
     @GetMapping("/users")
+    @PreAuthorize("isAuthenticated()")
     public List<UserSummary> users() {
-        return store.users();
+        return userRepository.findAll().stream()
+                .map(this::toSummary)
+                .toList();
     }
 
     @GetMapping("/users/me")
-    public ResponseEntity<?> me(@RequestParam String username) {
-
-        return store.findUserByUsername(username)
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<?> me(Authentication authentication) {
+        if (!(authentication.getPrincipal() instanceof User user)) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(Map.of("success", false, "message", "Authentication required."));
+        }
+        return userRepository.findById(user.getId())
+                .map(this::toSummary)
                 .<ResponseEntity<?>>map(ResponseEntity::ok)
                 .orElseGet(() ->
                         ResponseEntity.status(HttpStatus.NOT_FOUND)
                                 .body(Map.of(
                                         "success", false,
-                                        "message", "User '" + username +
-                                                "' not found."
+                                        "message", "Authenticated user not found."
                                 )));
     }
 
+    @PostMapping("/users")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> createUser(
+            @Valid @RequestBody UserCreateRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(toSummary(userRepository.create(
+                        request,
+                        passwordEncoder.encode(request.password())
+                )));
+    }
+
+    @PutMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateUser(
+            @PathVariable long id,
+            @Valid @RequestBody UserUpdateRequest request
+    ) {
+        return userRepository.update(id, request)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(toSummary(user)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("success", false, "message", "User not found.")));
+    }
+
+    @PatchMapping("/users/{id}/active")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateUserActive(
+            @PathVariable long id,
+            @RequestBody ActiveRequest request
+    ) {
+        if (!userRepository.setActive(id, request.active())) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "User not found."));
+        }
+        return userRepository.findById(id)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(toSummary(user)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("success", false, "message", "User not found.")));
+    }
+
+    @PatchMapping("/users/{id}/permissions")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> updateUserPermissions(
+            @PathVariable long id,
+            @Valid @RequestBody PermissionsRequest request
+    ) {
+        if (!PERMISSION_KEYS.equals(request.permissions().keySet())) {
+            return badRequest("Permissions payload contains unsupported keys.");
+        }
+        if (request.permissions().containsValue(null)) {
+            return badRequest("Every permission must be true or false.");
+        }
+        if (!userRepository.updatePermissions(id, request.permissions())) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "User not found."));
+        }
+        return userRepository.findById(id)
+                .<ResponseEntity<?>>map(user -> ResponseEntity.ok(toSummary(user)))
+                .orElseGet(() -> ResponseEntity.status(HttpStatus.NOT_FOUND)
+                        .body(Map.of("success", false, "message", "User not found.")));
+    }
+
+    @DeleteMapping("/users/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<?> deleteUser(@PathVariable long id) {
+        if (!userRepository.delete(id)) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "User not found."));
+        }
+        return ResponseEntity.ok(
+                Map.of("success", true, "message", "User deleted."));
+    }
+
+    @PatchMapping("/users/{id}/password")
+    @PreAuthorize("hasRole('ADMIN') or @authService.isSelf(#id)")
+    public ResponseEntity<?> updatePassword(
+            @PathVariable long id,
+            @Valid @RequestBody PasswordUpdateRequest request
+    ) {
+        if (!userRepository.updatePassword(
+                id,
+                passwordEncoder.encode(request.password())
+        )) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                    .body(Map.of("success", false, "message", "User not found."));
+        }
+        return ResponseEntity.ok(
+                Map.of("success", true, "message", "Password updated.")
+        );
+    }
+
     // VALIDATION
+    private UserSummary toSummary(User user) {
+        return new UserSummary(
+                user.getId(),
+                user.getUsername(),
+                user.getName(),
+                user.getEmail(),
+                user.getEmployeeId(),
+                user.getDepartment(),
+                user.getDesignation(),
+                user.getRole(),
+                user.isActive(),
+                user.getPermissions()
+        );
+    }
+
     private String check(TicketRequest r) {
 
         if (!blank(r.type()) &&
@@ -274,18 +500,19 @@ public class BoardController {
         }
 
         if (!blank(r.status()) &&
-                !BoardModel.STATUSES.contains(BoardModel.norm(r.status()))) {
+                statusConfigRepository.findAll().stream()
+                        .noneMatch(status -> status.id().equals(BoardModel.norm(r.status())))) {
             return "Status must be one of: " +
                     String.join(", ", BoardModel.STATUSES);
         }
 
         if (r.assignedToId() != null &&
-                !store.userExists(r.assignedToId())) {
+                userRepository.findById(r.assignedToId()).isEmpty()) {
             return "User " + r.assignedToId() + " does not exist.";
         }
 
         if (r.iterationId() != null &&
-                !store.iterationExists(r.iterationId())) {
+                iterationRepository.findById(r.iterationId()).isEmpty()) {
             return "Sprint folder " + r.iterationId() + " does not exist.";
         }
 
@@ -335,6 +562,17 @@ public class BoardController {
                     .body(Map.of(
                             "success", false,
                             "message", "Request body is missing or not valid JSON."
+                    ));
+        }
+
+        @ExceptionHandler(DuplicateKeyException.class)
+        public ResponseEntity<Map<String, Object>> handleDuplicate(
+                DuplicateKeyException ex
+        ) {
+            return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(Map.of(
+                            "success", false,
+                            "message", "A user already uses this username, email, or employee ID."
                     ));
         }
     }

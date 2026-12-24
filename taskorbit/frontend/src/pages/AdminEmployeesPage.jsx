@@ -9,6 +9,7 @@ import {
   UserX,
   UserPlus,
   Users,
+  Trash2,
 } from "lucide-react";
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import EmployeeFormModal from "../components/EmployeeFormModal.jsx";
@@ -31,6 +32,7 @@ function EmployeeTable({
   onEdit,
   onToggle,
   onAuthority,
+  onDelete,
 }) {
   return (
     <div className="overflow-x-auto">
@@ -113,6 +115,15 @@ function EmployeeTable({
                         : <UserCheck size={14} aria-hidden="true" />}
                       {employee.active ? "Deactivate" : "Reactivate"}
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => onDelete(employee)}
+                      disabled={protectedUser}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 px-2.5 py-2 text-xs font-semibold text-rose-700 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      <Trash2 size={14} aria-hidden="true" />
+                      Delete
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -131,6 +142,7 @@ export default function AdminEmployeesPage({
   onCreateEmployee,
   onUpdateEmployee,
   onToggleEmployee,
+  onDeleteEmployee,
   onUpdatePermissions,
 }) {
   const [search, setSearch] = useState("");
@@ -141,6 +153,7 @@ export default function AdminEmployeesPage({
   const [collapsedDepartments, setCollapsedDepartments] = useState(new Set());
   const [employeeForm, setEmployeeForm] = useState(null);
   const [pendingStatusChange, setPendingStatusChange] = useState(null);
+  const [pendingDelete, setPendingDelete] = useState(null);
   const [authorityUser, setAuthorityUser] = useState(null);
 
   const departments = useMemo(
@@ -284,6 +297,7 @@ export default function AdminEmployeesPage({
                       onEdit={(employee) => setEmployeeForm({ mode: "edit", employee })}
                       onToggle={setPendingStatusChange}
                       onAuthority={setAuthorityUser}
+                      onDelete={setPendingDelete}
                     />
                   )}
                 </section>
@@ -298,6 +312,7 @@ export default function AdminEmployeesPage({
               onEdit={(employee) => setEmployeeForm({ mode: "edit", employee })}
               onToggle={setPendingStatusChange}
               onAuthority={setAuthorityUser}
+              onDelete={setPendingDelete}
             />
           </section>
         )}
@@ -310,9 +325,12 @@ export default function AdminEmployeesPage({
           departmentOptions={departments}
           existingUsers={users}
           onClose={() => setEmployeeForm(null)}
-          onSubmit={(values) => {
-            if (employeeForm.mode === "edit") onUpdateEmployee(employeeForm.employee.id, values);
-            else onCreateEmployee(values);
+          onSubmit={async (values) => {
+            if (employeeForm.mode === "edit") {
+              await onUpdateEmployee(employeeForm.employee.id, values);
+            } else {
+              await onCreateEmployee(values);
+            }
             setEmployeeForm(null);
           }}
         />
@@ -327,6 +345,19 @@ export default function AdminEmployeesPage({
           onConfirm={() => {
             onToggleEmployee(pendingStatusChange.id);
             setPendingStatusChange(null);
+          }}
+        />
+      )}
+      {pendingDelete && (
+        <ConfirmModal
+          title={`Delete ${pendingDelete.name}?`}
+          message="This permanently removes the employee account. Assigned tickets will become unassigned."
+          confirmLabel="Delete Employee"
+          destructive
+          onCancel={() => setPendingDelete(null)}
+          onConfirm={() => {
+            onDeleteEmployee(pendingDelete.id);
+            setPendingDelete(null);
           }}
         />
       )}

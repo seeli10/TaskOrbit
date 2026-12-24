@@ -28,7 +28,7 @@ export default function IterationFormModal({
     setError("");
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (submittedRef.current || submitting) return;
     if (!values.name.trim()) {
@@ -45,12 +45,22 @@ export default function IterationFormModal({
     }
     submittedRef.current = true;
     setSubmitting(true);
-    onSubmit({
-      name: values.name.trim(),
-      startDate: values.startDate,
-      endDate: values.endDate,
-      description: values.description.trim(),
-    });
+    try {
+      await onSubmit({
+        name: values.name.trim(),
+        startDate: values.startDate,
+        endDate: values.endDate,
+        description: values.description.trim(),
+      });
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to save sprint folder.",
+      );
+      submittedRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (

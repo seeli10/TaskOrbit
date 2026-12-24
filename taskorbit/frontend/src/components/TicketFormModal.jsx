@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
-import { PRIORITIES, TYPES } from "../data/mockData.js";
+import { TICKET_PRIORITIES as PRIORITIES, TICKET_TYPES as TYPES } from "../constants/ui.js";
 import Modal from "./Modal.jsx";
 
 const inputClass =
@@ -39,7 +39,7 @@ export default function TicketFormModal({
     setError("");
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
     if (isReadOnly) return;
     if (submittedRef.current || submitting) return;
@@ -56,13 +56,23 @@ export default function TicketFormModal({
     }
     submittedRef.current = true;
     setSubmitting(true);
-    onSubmit({
-      ...values,
-      title: values.title.trim(),
-      description: values.description.trim(),
-      assignedToId:
-        values.assignedToId === "" ? null : Number(values.assignedToId),
-    });
+    try {
+      await onSubmit({
+        ...values,
+        title: values.title.trim(),
+        description: values.description.trim(),
+        assignedToId:
+          values.assignedToId === "" ? null : Number(values.assignedToId),
+      });
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to save ticket.",
+      );
+      submittedRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (

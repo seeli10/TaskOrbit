@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Eye, EyeOff, UserPlus, X } from "lucide-react";
 import Modal from "./Modal.jsx";
 
@@ -28,6 +28,8 @@ export default function EmployeeFormModal({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const submittedRef = useRef(false);
 
   useEffect(() => {
     function handleKeyDown(event) {
@@ -43,8 +45,9 @@ export default function EmployeeFormModal({
     if (field === "password") setPasswordError("");
   }
 
-  function submit(event) {
+  async function submit(event) {
     event.preventDefault();
+    if (submittedRef.current || submitting) return;
     const name = values.name.trim();
     const email = values.email.trim();
     const employeeId = values.employeeId.trim();
@@ -86,15 +89,29 @@ export default function EmployeeFormModal({
       return;
     }
 
-    onSubmit({
-      name,
-      email,
-      employeeId,
-      department,
-      designation,
-      role: "EMPLOYEE",
-      active: true,
-    });
+    submittedRef.current = true;
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        name,
+        email,
+        employeeId,
+        department,
+        designation,
+        role: "EMPLOYEE",
+        active: true,
+        password: values.password,
+      });
+    } catch (submitError) {
+      setError(
+        submitError instanceof Error
+          ? submitError.message
+          : "Unable to save employee.",
+      );
+    } finally {
+      submittedRef.current = false;
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -178,9 +195,9 @@ export default function EmployeeFormModal({
         {error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700 sm:col-span-2" role="alert">{error}</p>}
         <div className="flex justify-end gap-2 sm:col-span-2">
           <button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50">Cancel</button>
-          <button type="submit" className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700">
+          <button type="submit" disabled={submitting} className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
             <UserPlus size={16} aria-hidden="true" />
-            {isEdit ? "Save Changes" : "Add Employee"}
+            {submitting ? "Saving..." : isEdit ? "Save Changes" : "Add Employee"}
           </button>
         </div>
       </form>

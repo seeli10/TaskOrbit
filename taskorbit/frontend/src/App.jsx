@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import WorkspaceShell from "./components/layout/WorkspaceShell.jsx";
 import IterationFormModal from "./components/IterationFormModal.jsx";
 import TicketFormModal from "./components/TicketFormModal.jsx";
@@ -11,49 +11,53 @@ import IterationPage from "./pages/IterationPage.jsx";
 import TicketDetailsPage from "./pages/TicketDetailsPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 import TrackerListPage from "./pages/TrackerListPage.jsx";
-import {
-  CURRENT_USER_ID,
-  iterations as seedIterations,
-  seedTickets,
-  users,
-} from "./data/mockData.js";
-import {
-  DEFAULT_EMPLOYEE_PERMISSIONS,
-} from "./constants/ui.js";
+import { DEFAULT_COLUMNS } from "./constants/ui.js";
+import ErrorState from "./components/ErrorState.jsx";
+import LoadingState from "./components/LoadingState.jsx";
 import {
   addStatus as addStatusConfig,
-  loadStatusConfig,
+  loadStatusConfigApi,
   removeStatus as removeStatusConfig,
-  saveStatusConfig,
+  saveStatusConfigApi,
 } from "./services/statusConfigService.js";
+import { hasPermission } from "./utils/permissions.js";
 import {
-  applyPermissionOverrides,
-  hasPermission,
-  loadPermissionOverrides,
-  normalizePermissions,
-  savePermissionOverrides,
-} from "./utils/permissions.js";
-import {
-  createTicket,
-  updateTicket,
-  updateTicketIteration,
-  updateTicketStatus,
+  createTicketApi,
+  changeTicketStatusApi,
+  listTickets,
+  moveTicketApi,
+  updateTicketApi,
 } from "./services/ticketService.js";
 import {
-  createIteration,
-  updateIteration,
+  createIterationApi,
+  listIterations,
+  updateIterationApi,
 } from "./services/iterationService.js";
+import {
+  createUser,
+  deleteUser,
+  listUsers,
+  updateUser,
+  updateUserActive,
+  updateUserPermissions,
+} from "./services/userService.js";
+import {
+  getCurrentUser,
+  logout,
+} from "./services/authService.js";
+import { ApiError, clearCsrfToken } from "./services/apiClient.js";
 import "./styles/app.css";
 
 export default function App() {
   const [user, setUser] = useState(null);
-  const [tickets, setTickets] = useState(seedTickets);
-  const [iterations, setIterations] = useState(seedIterations);
-  const [permissionOverrides, setPermissionOverrides] = useState(loadPermissionOverrides);
-  const [usersList, setUsersList] = useState(() =>
-    applyPermissionOverrides(users, permissionOverrides),
-  );
-  const [columns, setColumns] = useState(loadStatusConfig);
+  const [authLoading, setAuthLoading] = useState(true);
+  const [authError, setAuthError] = useState(null);
+  const [tickets, setTickets] = useState([]);
+  const [iterations, setIterations] = useState([]);
+  const [usersList, setUsersList] = useState([]);
+  const [columns, setColumns] = useState(DEFAULT_COLUMNS);
+  const [workspaceLoading, setWorkspaceLoading] = useState(false);
+  const [workspaceError, setWorkspaceError] = useState(null);
   const [page, setPage] = useState("dashboard");
   const [fullBoard, setFullBoard] = useState(false);
   const [selectedIterationId, setSelectedIterationId] = useState(null);
@@ -62,21 +66,10 @@ export default function App() {
   const [iterationFormMode, setIterationFormMode] = useState(null);
   const [toast, setToast] = useState(null);
   const authenticatedUserId = user?.id == null ? Number.NaN : Number(user.id);
-  const fallbackUserId = Number.isInteger(authenticatedUserId)
-    ? authenticatedUserId
-    : user?.role === "ADMIN"
-      ? 1
-      : CURRENT_USER_ID;
   const sessionUser = user
     ? usersList.find((item) => item.id === authenticatedUserId) ??
-      usersList.find((item) => item.email.toLowerCase() === user.email?.toLowerCase()) ?? {
-        id: fallbackUserId,
-        name: user.name ?? user.username,
-        email: user.email ?? user.username,
-        role: user.role,
-        active: true,
-        permissions: normalizePermissions(permissionOverrides[fallbackUserId]),
-      }
+      usersList.find((item) => item.email?.toLowerCase() === user.email?.toLowerCase()) ??
+      user
     : null;
   const currentUser = sessionUser
     ? {
@@ -93,12 +86,84 @@ export default function App() {
   const canMoveSprint = hasPermission(currentUser, "canMoveSprint");
   const selectedTicket = tickets.find((ticket) => ticket.id === selectedTicketId);
 
-  function signOut() {
-    setUser(null);
-    setPage("dashboard");
-    setFullBoard(false);
-    setSelectedTicketId(null);
-    setFormMode(null);
+  async function restoreAuth() {
+    setAuthLoading(true);
+    setAuthError(null);
+    try {
+      const authenticatedUser = await getCurrentUser();
+      setUser(authenticatedUser);
+      setPage(
+        authenticatedUser.role === "ADMIN" ? "employees" : "dashboard",
+      );
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        setUser(null);
+      } else {
+        setAuthError(error);
+      }
+    } finally {
+      setAuthLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    restoreAuth();
+  }, []);
+
+  async function loadWorkspace() {
+    setWorkspaceLoading(true);
+    setWorkspaceError(null);
+    try {
+      const [ticketData, iterationData, userData, statusData] = await Promise.all([
+        listTickets(),
+        listIterations(),
+        listUsers(),
+        loadStatusConfigApi(),
+      ]);
+      setTickets(ticketData);
+      setIterations(iterationData);
+      setUsersList(userData);
+      setColumns(statusData);
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        clearCsrfToken();
+        setUser(null);
+        setWorkspaceError(null);
+      } else {
+        setWorkspaceError(error);
+      }
+    } finally {
+      setWorkspaceLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (user) loadWorkspace();
+  }, [user?.id]);
+
+  async function signOut() {
+    try {
+      await logout();
+    } catch (error) {
+      if (!(error instanceof ApiError && error.status === 401)) {
+        showToast(
+          error instanceof Error ? error.message : "Unable to log out.",
+          "error",
+        );
+      }
+    } finally {
+      clearCsrfToken();
+      setUser(null);
+      setTickets([]);
+      setIterations([]);
+      setUsersList([]);
+      setColumns(DEFAULT_COLUMNS);
+      setWorkspaceError(null);
+      setPage("dashboard");
+      setFullBoard(false);
+      setSelectedTicketId(null);
+      setFormMode(null);
+    }
   }
 
   function showToast(message, variant = "success") {
@@ -137,45 +202,61 @@ export default function App() {
     setPage("board");
   }
 
-  function saveTicket(values) {
+  async function saveTicket(values) {
     if (formMode?.type === "edit" && formMode.ticket) {
       if (!canEditTicket) {
         denyAction("Read-only: Edit authority disabled by Admin");
         setFormMode(null);
         return;
       }
-      setTickets((current) =>
-        updateTicket(current, formMode.ticket.id, values),
-      );
-      showToast("Ticket updated successfully.");
+      try {
+        const saved = await updateTicketApi(formMode.ticket.id, values);
+        setTickets((current) =>
+          current.map((ticket) => ticket.id === saved.id ? saved : ticket),
+        );
+        showToast("Ticket updated successfully.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Unable to update ticket.", "error");
+        throw error;
+      }
     } else {
       if (!canCreateTicket) {
         denyAction("Disabled by Admin (403)");
         setFormMode(null);
         return;
       }
-      setTickets((current) => createTicket(current, values));
-      showToast("Ticket created successfully.");
+      try {
+        const saved = await createTicketApi(values);
+        setTickets((current) => [...current, saved]);
+        showToast("Ticket created successfully.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Unable to create ticket.", "error");
+        throw error;
+      }
     }
     setFormMode(null);
   }
 
-  function changeStatus(ticketId, status) {
+  async function changeStatus(ticketId, status) {
     const ticket = tickets.find((item) => item.id === ticketId);
     if (!ticket || ticket.status === status) return;
-    setTickets((current) => updateTicketStatus(current, ticketId, status));
-    showToast(`${ticket.code} status updated.`, "info");
+    try {
+      const saved = await changeTicketStatusApi(ticketId, status);
+      setTickets((current) =>
+        current.map((item) => item.id === ticketId ? saved : item),
+      );
+      showToast(`${ticket.code} status updated.`, "info");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to update status.", "error");
+    }
   }
 
-  function addStatus({ label, color }) {
+  async function addStatus({ label, color }) {
     try {
       const nextColumns = addStatusConfig(columns, label, color);
-      setColumns(nextColumns);
-      if (saveStatusConfig(nextColumns)) {
-        showToast("Custom status added.");
-      } else {
-        showToast("Status added for this session, but could not be saved.", "warning");
-      }
+      const saved = await saveStatusConfigApi(nextColumns);
+      setColumns(saved);
+      showToast("Custom status added.");
       return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Unable to add status.", "error");
@@ -183,22 +264,13 @@ export default function App() {
     }
   }
 
-  function removeStatus(statusId) {
+  async function removeStatus(statusId) {
     try {
       const nextColumns = removeStatusConfig(columns, statusId);
-      setTickets((current) =>
-        current.map((ticket) =>
-          ticket.status === statusId
-            ? { ...ticket, status: "TODO", updatedAt: new Date().toISOString() }
-            : ticket,
-        ),
-      );
-      setColumns(nextColumns);
-      if (saveStatusConfig(nextColumns)) {
-        showToast("Status removed; tickets moved to To Do.");
-      } else {
-        showToast("Status removed for this session, but could not be saved.", "warning");
-      }
+      const saved = await saveStatusConfigApi(nextColumns);
+      setColumns(saved);
+      await loadWorkspace();
+      showToast("Status removed; tickets moved to To Do.");
       return true;
     } catch (error) {
       showToast(error instanceof Error ? error.message : "Unable to remove status.", "error");
@@ -206,90 +278,119 @@ export default function App() {
     }
   }
 
-  function changeIteration(ticketId, iterationId) {
+  async function changeIteration(ticketId, iterationId) {
     if (!canMoveSprint) {
       denyAction("Sprint move restricted by Admin");
       return;
     }
     const ticket = tickets.find((item) => item.id === ticketId);
     if (!ticket || ticket.iterationId === iterationId) return;
-    setTickets((current) =>
-      updateTicketIteration(current, ticketId, iterationId),
-    );
+    try {
+      const saved = await moveTicketApi(ticketId, iterationId);
+      setTickets((current) =>
+        current.map((item) => item.id === ticketId ? saved : item),
+      );
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to move ticket.", "error");
+      return;
+    }
     const destination =
       iterations.find((iteration) => iteration.id === iterationId)?.name ?? "Backlog";
     showToast(`${ticket.code} moved to ${destination}; status unchanged.`, "info");
   }
 
-  function saveIteration(values) {
+  async function saveIteration(values) {
     if (!canCreateEditSprint) {
       denyAction("Sprint editing restricted by Admin");
       setIterationFormMode(null);
       return;
     }
     if (iterationFormMode?.type === "edit" && iterationFormMode.iteration) {
-      setIterations((current) =>
-        updateIteration(current, iterationFormMode.iteration.id, values),
-      );
-      showToast("Sprint folder updated.");
+      try {
+        const saved = await updateIterationApi(
+          iterationFormMode.iteration.id,
+          values,
+        );
+        setIterations((current) =>
+          current.map((iteration) =>
+            iteration.id === saved.id ? saved : iteration,
+          ),
+        );
+        showToast("Sprint folder updated.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Unable to update sprint.", "error");
+        throw error;
+      }
     } else {
-      const newId =
-        iterations.reduce((maxId, iteration) => Math.max(maxId, iteration.id), 0) + 1;
-      setIterations((current) => createIteration(current, values));
-      setSelectedIterationId(newId);
-      showToast("Sprint folder created.");
+      try {
+        const saved = await createIterationApi(values);
+        setIterations((current) => [...current, saved]);
+        setSelectedIterationId(saved.id);
+        showToast("Sprint folder created.");
+      } catch (error) {
+        showToast(error instanceof Error ? error.message : "Unable to create sprint.", "error");
+        throw error;
+      }
     }
     setIterationFormMode(null);
   }
 
-  function createEmployee(values) {
+  async function createEmployee(values) {
     if (currentUser?.role !== "ADMIN") {
       denyAction("Employee management is restricted to Admins (403)");
       return;
     }
-    const newId = usersList.reduce((maxId, item) => Math.max(maxId, item.id), 0) + 1;
-    setUsersList((current) => [
-      ...current,
-      {
-        id: newId,
-        name: values.name,
-        email: values.email,
-        employeeId: values.employeeId,
-        department: values.department,
-        designation: values.designation,
-        role: "EMPLOYEE",
-        active: true,
-        permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
-      },
-    ]);
-    showToast("Employee added to the demo directory.");
+    try {
+      const saved = await createUser(values);
+      setUsersList((current) => [...current, saved]);
+      showToast("Employee added.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to add employee.", "error");
+      throw error;
+    }
   }
 
-  function updateEmployee(userId, values) {
+  async function updateEmployee(userId, values) {
     if (currentUser?.role !== "ADMIN") {
       denyAction("Employee management is restricted to Admins (403)");
       return;
     }
-    setUsersList((current) =>
-      current.map((item) =>
-        item.id === userId && item.id !== 1
-          ? {
-              ...item,
-              name: values.name,
-              email: values.email,
-              employeeId: values.employeeId,
-              department: values.department,
-              designation: values.designation,
-              role: item.role,
-              active: item.active,
-            }
-          : item,
-      ),
-    );
-    showToast("Employee details updated.");
+    try {
+      const saved = await updateUser(userId, values);
+      setUsersList((current) =>
+        current.map((item) => item.id === userId ? saved : item),
+      );
+      showToast("Employee details updated.");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to update employee.", "error");
+      throw error;
+    }
   }
 
-  function toggleEmployee(userId) {
+  async function toggleEmployee(userId) {
+    if (currentUser?.role !== "ADMIN") {
+      denyAction("Employee management is restricted to Admins (403)");
+      return;
+    }
+
+    const employee = usersList.find((item) => item.id === userId);
+    if (!employee || employee.id === 1) {
+      denyAction("The initial Admin account is protected.");
+      return;
+    }
+
+    try {
+      const saved = await updateUserActive(userId, !employee.active);
+      setUsersList((current) =>
+        current.map((item) => item.id === userId ? saved : item),
+      );
+      showToast(`${employee.name} ${employee.active ? "deactivated" : "reactivated"}.`);
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to update employee.", "error");
+    }
+  }
+
+  async function deleteEmployee(userId) {
     if (currentUser?.role !== "ADMIN") {
       denyAction("Employee management is restricted to Admins (403)");
       return;
@@ -299,40 +400,54 @@ export default function App() {
       denyAction("The initial Admin account is protected.");
       return;
     }
-    setUsersList((current) =>
-      current.map((item) =>
-        item.id === userId
-          ? { ...item, active: !item.active }
-          : item,
-      ),
-    );
-    showToast(`${employee.name} ${employee.active ? "deactivated" : "reactivated"}.`);
+    try {
+      await deleteUser(userId);
+      setUsersList((current) => current.filter((item) => item.id !== userId));
+      showToast(`${employee.name} deleted.`);
+    } catch (error) {
+      showToast(
+        error instanceof Error ? error.message : "Unable to delete employee.",
+        "error",
+      );
+    }
   }
 
-  function updateEmployeePermissions(userId, permissions) {
+  async function updateEmployeePermissions(userId, permissions) {
     if (currentUser?.role !== "ADMIN") {
       denyAction("Employee authority changes are restricted to Admins (403)");
       return;
     }
-    const updatedOverrides = {
-      ...permissionOverrides,
-      [userId]: normalizePermissions(permissions),
-    };
-    setPermissionOverrides(updatedOverrides);
-    setUsersList((current) =>
-      current.map((item) =>
-        item.id === userId && item.role === "EMPLOYEE"
-          ? { ...item, permissions: updatedOverrides[userId] }
-          : item,
-      ),
-    );
-    if (savePermissionOverrides(updatedOverrides)) {
+    try {
+      const saved = await updateUserPermissions(userId, permissions);
+      setUsersList((current) =>
+        current.map((item) => item.id === userId ? saved : item),
+      );
       const employee = usersList.find((item) => item.id === userId);
       showToast(`Updated authority for ${employee?.name ?? "employee"}.`);
-    } else {
-      showToast("Authority updated for this session, but could not be saved in this browser.", "warning");
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : "Unable to update authority.", "error");
     }
   }
+  if (authLoading) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-50">
+        <LoadingState label="Restoring your session..." />
+      </main>
+    );
+  }
+
+  if (authError) {
+    return (
+      <main className="grid min-h-screen place-items-center bg-slate-50 p-4">
+        <ErrorState
+          title="Unable to restore your session"
+          message={authError.message}
+          onRetry={restoreAuth}
+        />
+      </main>
+    );
+  }
+
   if (!user) {
     return (
       <LoginPage
@@ -342,6 +457,42 @@ export default function App() {
           setFullBoard(false);
         }}
       />
+    );
+  }
+
+  if (workspaceLoading) {
+    return (
+      <WorkspaceShell
+        username={user.username}
+        email={user.email}
+        role={user.role}
+        activePage={page}
+        onNavigate={setPage}
+        onLogout={signOut}
+        fullBoard={fullBoard}
+      >
+        <LoadingState label="Loading workspace data..." />
+      </WorkspaceShell>
+    );
+  }
+
+  if (workspaceError) {
+    return (
+      <WorkspaceShell
+        username={user.username}
+        email={user.email}
+        role={user.role}
+        activePage={page}
+        onNavigate={setPage}
+        onLogout={signOut}
+        fullBoard={fullBoard}
+      >
+        <ErrorState
+          title="Unable to load workspace data"
+          message={workspaceError.message}
+          onRetry={loadWorkspace}
+        />
+      </WorkspaceShell>
     );
   }
 
@@ -471,6 +622,7 @@ export default function App() {
             onCreateEmployee={createEmployee}
             onUpdateEmployee={updateEmployee}
             onToggleEmployee={toggleEmployee}
+            onDeleteEmployee={deleteEmployee}
             onUpdatePermissions={updateEmployeePermissions}
           />
         )}

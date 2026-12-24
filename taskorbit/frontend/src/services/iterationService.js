@@ -1,3 +1,5 @@
+import { apiRequest } from "./apiClient.js";
+
 function timestampId(iterations) {
   return iterations.reduce((maxId, iteration) => Math.max(maxId, iteration.id), 0) + 1;
 }
@@ -27,4 +29,28 @@ export function updateIteration(iterations, id, values) {
         }
       : iteration,
   );
+}
+
+export function listIterations() {
+  return apiRequest("/api/iterations");
+}
+
+export function createIterationApi(values) {
+  return apiRequest("/api/iterations", {
+    method: "POST",
+    body: JSON.stringify(values),
+  });
+}
+
+export function updateIterationApi(id, values) {
+  return apiRequest(`/api/iterations/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(values),
+  });
+}
+
+export function deleteIterationApi(id) {
+  return apiRequest(`/api/iterations/${id}`, {
+    method: "DELETE",
+  });
 }

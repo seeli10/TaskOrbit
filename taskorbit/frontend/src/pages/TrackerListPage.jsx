@@ -3,7 +3,10 @@ import { Search, SearchX, X } from "lucide-react";
 import { Avatar, PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import LoadingState from "../components/LoadingState.jsx";
-import { PRIORITIES, TYPES, getIterationName } from "../data/mockData.js";
+import {
+  TICKET_PRIORITIES as PRIORITIES,
+  TICKET_TYPES as TYPES,
+} from "../constants/ui.js";
 
 const selectClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
@@ -175,7 +178,7 @@ export default function TrackerListPage({
                           <span className="text-sm italic text-slate-400">Unassigned</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{sprint?.name ?? getIterationName(ticket.iterationId)}</td>
+                      <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{sprint?.name ?? "Backlog"}</td>
                     </tr>
                   );
                 })}

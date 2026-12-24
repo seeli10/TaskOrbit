@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { Avatar, TypeBadge } from "./Badges.jsx";
-import { getStatusLabel } from "../data/mockData.js";
+import { getStatusLabel } from "../constants/ui.js";
 import { PRIORITY_STYLES } from "../constants/ui.js";
 
 export default function TicketCard({

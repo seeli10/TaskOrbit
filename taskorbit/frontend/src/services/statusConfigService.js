@@ -1,4 +1,5 @@
 import { DEFAULT_COLUMNS, MAX_KANBAN_COLUMNS } from "../constants/ui.js";
+import { apiRequest } from "./apiClient.js";
 
 export const STATUS_CONFIG_STORAGE_KEY = "taskorbit_kanban_columns_v1";
 
@@ -71,4 +72,15 @@ export function removeStatus(columns, id) {
   if (!column) throw new Error("Status not found.");
   if (column.locked) throw new Error("Default statuses cannot be removed.");
   return columns.filter((item) => item.id !== id);
+}
+
+export function loadStatusConfigApi() {
+  return apiRequest("/api/status-config");
+}
+
+export function saveStatusConfigApi(columns) {
+  return apiRequest("/api/status-config", {
+    method: "PUT",
+    body: JSON.stringify(columns),
+  });
 }

@@ -15,8 +15,7 @@ import AddStatusModal from "../components/AddStatusModal.jsx";
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import LoadingState from "../components/LoadingState.jsx";
-import { PRIORITIES } from "../data/mockData.js";
-import { MAX_KANBAN_COLUMNS } from "../constants/ui.js";
+import { MAX_KANBAN_COLUMNS, TICKET_PRIORITIES as PRIORITIES } from "../constants/ui.js";
 
 function formatDate(value) {
   return new Intl.DateTimeFormat("en-US", {
@@ -296,8 +295,8 @@ export default function BoardPage({
         <AddStatusModal
           columns={columns}
           onClose={() => setAddStatusOpen(false)}
-          onSubmit={(values) => {
-            if (onAddStatus(values)) setAddStatusOpen(false);
+          onSubmit={async (values) => {
+            if (await onAddStatus(values)) setAddStatusOpen(false);
           }}
         />
       )}
@@ -308,8 +307,8 @@ export default function BoardPage({
           confirmLabel="Remove Status"
           destructive
           onCancel={() => setPendingRemoval(null)}
-          onConfirm={() => {
-            onRemoveStatus(pendingRemoval.id);
+          onConfirm={async () => {
+            await onRemoveStatus(pendingRemoval.id);
             setPendingRemoval(null);
           }}
         />

@@ -2,11 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { AlertCircle, Eye, EyeOff, ShieldCheck, User, X } from "lucide-react";
 import { login } from "../../services/authService.js";
 
-const LOCAL_ADMIN_DEMO = {
-  username: "admin-demo",
-  password: "admin-demo1234",
-};
-
 export default function LoginForm({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -55,22 +50,6 @@ export default function LoginForm({ onLogin }) {
     setErrorMessage("");
     setLoading(true);
     try {
-      if (
-        import.meta.env.DEV &&
-        selectedRole === "ADMIN" &&
-        trimmedUsername === LOCAL_ADMIN_DEMO.username &&
-        password === LOCAL_ADMIN_DEMO.password
-      ) {
-        onLogin({
-          id: 1,
-          username: LOCAL_ADMIN_DEMO.username,
-          email: "admin-demo@local.test",
-          role: "ADMIN",
-          demoMode: true,
-        });
-        return;
-      }
-
       const result = await login(trimmedUsername, password);
       const actualRole = result.role === "ADMIN" ? "ADMIN" : "EMPLOYEE";
       if (actualRole !== selectedRole) {
@@ -84,9 +63,17 @@ export default function LoginForm({ onLogin }) {
         username: result.username,
         email: typeof result.email === "string" ? result.email : result.username,
         role: actualRole,
+        name: typeof result.name === "string" ? result.name : result.username,
+        active: result.active !== false,
+        permissions: result.permissions ?? {},
       });
     } catch (error) {
       showInvalidLoginToast();
+      setErrorMessage(
+        error instanceof Error
+          ? error.message
+          : "Unable to sign in. Please try again.",
+      );
       console.error("Unable to sign in.", error);
     } finally {
       setLoading(false);
@@ -184,43 +171,6 @@ export default function LoginForm({ onLogin }) {
           </button>
         </div>
       </div>
-
-      {selectedRole === "EMPLOYEE" && (
-        <div className="flex justify-end">
-          <button
-            type="button"
-            onClick={() => {
-              setUsername("demo");
-              setPassword("demo1234");
-              setErrorMessage("");
-            }}
-            className="text-xs font-medium text-blue-700 hover:text-blue-800"
-          >
-            Fill employee demo credentials
-          </button>
-        </div>
-      )}
-
-      {import.meta.env.DEV && selectedRole === "ADMIN" && (
-        <div className="space-y-1">
-          <div className="flex justify-end">
-            <button
-              type="button"
-              onClick={() => {
-                setUsername(LOCAL_ADMIN_DEMO.username);
-                setPassword(LOCAL_ADMIN_DEMO.password);
-                setErrorMessage("");
-              }}
-              className="text-xs font-medium text-blue-700 hover:text-blue-800"
-            >
-              Fill local Admin demo credentials
-            </button>
-          </div>
-          <p className="text-right text-xs text-amber-700">
-            Local demo only; this sign-in does not authenticate with the backend.
-          </p>
-        </div>
-      )}
 
       <button
         className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"

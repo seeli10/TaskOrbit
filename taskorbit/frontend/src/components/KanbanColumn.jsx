@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import { Inbox, Plus, Trash2 } from "lucide-react";
 import TicketCard from "./TicketCard.jsx";
-import { KANBAN_COLOR_STYLES } from "../data/mockData.js";
+import { KANBAN_COLOR_STYLES } from "../constants/ui.js";
 
 export default function KanbanColumn({
   column,

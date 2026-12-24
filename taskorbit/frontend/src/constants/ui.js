@@ -18,6 +18,26 @@ export const DEFAULT_COLUMNS = [
   { id: "DONE", label: "Done", color: "emerald", locked: true },
 ];
 
+export const DEFAULT_KANBAN_COLUMNS = DEFAULT_COLUMNS;
+
+export const STATUS_LABELS = {
+  TODO: "To Do",
+  IN_PROGRESS: "In Progress",
+  TESTING: "Testing",
+  DONE: "Done",
+};
+
+export const KANBAN_COLORS = [
+  "slate",
+  "blue",
+  "amber",
+  "emerald",
+  "violet",
+  "rose",
+  "cyan",
+  "indigo",
+];
+
 export const COLUMN_COLORS = {
   slate: {
     label: "Slate",
@@ -84,6 +104,24 @@ export const COLUMN_COLORS = {
     swatch: "bg-indigo-600",
   },
 };
+
+export const KANBAN_COLOR_STYLES = Object.fromEntries(
+  Object.entries(COLUMN_COLORS).map(([color, styles]) => [
+    color,
+    {
+      top: styles.topBar,
+      dot: styles.dot,
+      count: styles.badge,
+      badge: styles.pill,
+    },
+  ]),
+);
+
+export function getStatusLabel(status, columns = DEFAULT_COLUMNS) {
+  return columns.find((column) => column.id === status)?.label
+    ?? STATUS_LABELS[status]
+    ?? status;
+}
 
 export const TYPE_STYLES = {
   STORY: "bg-blue-50 text-blue-700 border-blue-200",

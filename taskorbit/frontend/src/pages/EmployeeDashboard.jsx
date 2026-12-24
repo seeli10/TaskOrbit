@@ -12,7 +12,6 @@ import { useMemo } from "react";
 import { Avatar, PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import LoadingState from "../components/LoadingState.jsx";
-import { getIterationName } from "../data/mockData.js";
 
 const statusIcons = {
   TODO: { Icon: CircleDashed, icon: "border-slate-200 bg-slate-100 text-slate-600" },
@@ -65,7 +64,7 @@ function TicketTable({ tickets, columns, iterations, onSelectTicket }) {
                 <td className="px-5 py-4"><TypeBadge type={ticket.type} /></td>
                 <td className="px-5 py-4"><PriorityBadge priority={ticket.priority} /></td>
                 <td className="px-5 py-4"><StatusBadge status={ticket.status} columns={columns} /></td>
-                <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{iterations.find((iteration) => iteration.id === ticket.iterationId)?.name ?? getIterationName(ticket.iterationId)}</td>
+                <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{iterations.find((iteration) => iteration.id === ticket.iterationId)?.name ?? "Backlog"}</td>
               </tr>
           ))}
         </tbody>

@@ -1,7 +1,7 @@
 import {
   DEFAULT_KANBAN_COLUMNS,
   getStatusLabel,
-} from "../data/mockData.js";
+} from "../constants/ui.js";
 import {
   COLUMN_COLORS,
   PRIORITY_STYLES,
