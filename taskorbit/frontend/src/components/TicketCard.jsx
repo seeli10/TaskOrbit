@@ -1,29 +1,23 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, GripVertical } from "lucide-react";
 import { Avatar, TypeBadge } from "./Badges.jsx";
-import { STATUSES, STATUS_LABELS } from "../data/mockData.js";
-
-const priorityAccent = {
-  HIGH: "border-l-rose-500",
-  MEDIUM: "border-l-amber-400",
-  LOW: "border-l-slate-300",
-};
-
-const priorityText = {
-  HIGH: "text-rose-700",
-  MEDIUM: "text-amber-700",
-  LOW: "text-slate-500",
-};
+import { getStatusLabel } from "../data/mockData.js";
+import { PRIORITY_STYLES } from "../constants/ui.js";
 
 export default function TicketCard({
   ticket,
   users,
+  columns,
   onSelect,
   onStatusChange,
 }) {
   const suppressClickRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const assignee = users.find((user) => user.id === ticket.assignedToId);
-  const currentIndex = STATUSES.indexOf(ticket.status);
+  const currentIndex = columns.findIndex((column) => column.id === ticket.status);
+  const previousStatus = columns[currentIndex - 1]?.id;
+  const nextStatus = columns[currentIndex + 1]?.id;
+  const priorityStyles = PRIORITY_STYLES[ticket.priority] ?? PRIORITY_STYLES.LOW;
 
   function changeStatus(event, status) {
     event.stopPropagation();
@@ -42,6 +36,7 @@ export default function TicketCard({
         onSelect(ticket);
       }}
       onKeyDown={(event) => {
+        if (event.target !== event.currentTarget) return;
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           onSelect(ticket);
@@ -49,23 +44,25 @@ export default function TicketCard({
       }}
       onDragStart={(event) => {
         suppressClickRef.current = true;
+        setDragging(true);
         event.dataTransfer.effectAllowed = "move";
         event.dataTransfer.setData("text/plain", String(ticket.id));
       }}
       onDragEnd={() => {
+        setDragging(false);
         window.setTimeout(() => {
           suppressClickRef.current = false;
         }, 250);
       }}
-      className={`group cursor-pointer rounded-xl border border-slate-200 border-l-4 bg-white p-3.5 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-500 ${priorityAccent[ticket.priority] ?? "border-l-slate-300"}`}
-      aria-label={`${ticket.code}: ${ticket.title}, ${STATUS_LABELS[ticket.status]}`}
+      className={`kanban-card group flex cursor-pointer select-none flex-col gap-2.5 rounded-xl border border-slate-200 border-l-4 bg-white p-3.5 shadow-sm hover:border-slate-300 hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-500 ${priorityStyles.border} ${dragging ? "dragging" : ""}`}
+      aria-label={`${ticket.code}: ${ticket.title}, ${getStatusLabel(ticket.status, columns)}`}
     >
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1 text-xs">
           <GripVertical size={15} className="shrink-0 cursor-grab text-slate-400 active:cursor-grabbing" aria-label="Drag to change status" />
           <span className="truncate font-mono font-bold text-blue-700">{ticket.code}</span>
         </div>
-        <span className={`shrink-0 text-[10px] font-bold tracking-wide ${priorityText[ticket.priority] ?? "text-slate-500"}`}>
+        <span className={`shrink-0 text-[10px] font-bold tracking-wide ${priorityStyles.text}`}>
           {ticket.priority}
         </span>
       </div>
@@ -76,7 +73,7 @@ export default function TicketCard({
         <TypeBadge type={ticket.type} />
         {assignee ? (
           <span className="flex min-w-0 items-center gap-1.5 text-[11px] text-slate-600" title={assignee.name}>
-            <Avatar user={assignee} className="size-5 text-[9px]" />
+            <Avatar user={assignee} className="size-5 bg-slate-800 text-[9px] text-white" />
             <span className="max-w-20 truncate">{assignee.name.split(/\s+/)[0]}</span>
           </span>
         ) : (
@@ -90,8 +87,8 @@ export default function TicketCard({
       >
         <button
           type="button"
-          onClick={(event) => changeStatus(event, STATUSES[currentIndex - 1])}
-          disabled={currentIndex <= 0}
+          onClick={(event) => changeStatus(event, previousStatus)}
+          disabled={!previousStatus}
           className="rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
           aria-label={`Move ${ticket.code} to previous status`}
         >
@@ -104,14 +101,14 @@ export default function TicketCard({
           onChange={(event) => onStatusChange(ticket, event.target.value)}
           className="min-w-0 flex-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-700 outline-none focus:border-blue-500"
         >
-          {STATUSES.map((status) => (
-            <option key={status} value={status}>{STATUS_LABELS[status]}</option>
+          {columns.map((column) => (
+            <option key={column.id} value={column.id}>{column.label}</option>
           ))}
         </select>
         <button
           type="button"
-          onClick={(event) => changeStatus(event, STATUSES[currentIndex + 1])}
-          disabled={currentIndex >= STATUSES.length - 1}
+          onClick={(event) => changeStatus(event, nextStatus)}
+          disabled={!nextStatus}
           className="rounded-md p-1 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-30"
           aria-label={`Move ${ticket.code} to next status`}
         >

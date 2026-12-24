@@ -5,21 +5,23 @@ import {
   FlaskConical,
   Inbox,
   Layers,
+  ListChecks,
   Plus,
 } from "lucide-react";
 import { useMemo } from "react";
 import { Avatar, PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
-import { getIterationName, STATUS_LABELS } from "../data/mockData.js";
+import ErrorState from "../components/ErrorState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
+import { getIterationName } from "../data/mockData.js";
 
-const stats = [
-  { status: null, label: "Total Assigned", Icon: Layers, icon: "border-blue-100 bg-blue-50 text-blue-600" },
-  { status: "TODO", label: "To Do", Icon: CircleDashed, icon: "border-slate-200 bg-slate-100 text-slate-600" },
-  { status: "IN_PROGRESS", label: "In Progress", Icon: Clock, icon: "border-sky-100 bg-sky-50 text-sky-600" },
-  { status: "TESTING", label: "Testing", Icon: FlaskConical, icon: "border-amber-100 bg-amber-50 text-amber-600" },
-  { status: "DONE", label: "Done", Icon: CheckCircle2, icon: "border-emerald-100 bg-emerald-50 text-emerald-600" },
-];
+const statusIcons = {
+  TODO: { Icon: CircleDashed, icon: "border-slate-200 bg-slate-100 text-slate-600" },
+  IN_PROGRESS: { Icon: Clock, icon: "border-sky-100 bg-sky-50 text-sky-600" },
+  TESTING: { Icon: FlaskConical, icon: "border-amber-100 bg-amber-50 text-amber-600" },
+  DONE: { Icon: CheckCircle2, icon: "border-emerald-100 bg-emerald-50 text-emerald-600" },
+};
 
-function TicketTable({ tickets, onSelectTicket }) {
+function TicketTable({ tickets, columns, iterations, onSelectTicket }) {
   if (!tickets.length) {
     return (
       <div className="flex flex-col items-center px-6 py-14 text-center">
@@ -62,8 +64,8 @@ function TicketTable({ tickets, onSelectTicket }) {
                 </td>
                 <td className="px-5 py-4"><TypeBadge type={ticket.type} /></td>
                 <td className="px-5 py-4"><PriorityBadge priority={ticket.priority} /></td>
-                <td className="px-5 py-4"><StatusBadge status={ticket.status} /></td>
-                <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{getIterationName(ticket.iterationId)}</td>
+                <td className="px-5 py-4"><StatusBadge status={ticket.status} columns={columns} /></td>
+                <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{iterations.find((iteration) => iteration.id === ticket.iterationId)?.name ?? getIterationName(ticket.iterationId)}</td>
               </tr>
           ))}
         </tbody>
@@ -75,14 +77,49 @@ function TicketTable({ tickets, onSelectTicket }) {
 export default function EmployeeDashboard({
   currentUser,
   tickets,
+  iterations,
+  columns,
   onNewTicket,
   onSelectTicket,
   onNavigate,
+  canCreateTicket,
+  loading = false,
+  error = null,
+  onRetry,
 }) {
   const assignedTickets = useMemo(
     () => tickets.filter((ticket) => ticket.assignedToId === currentUser.id),
     [tickets, currentUser.id],
   );
+  const statusStats = [
+    {
+      status: null,
+      label: "Total Assigned",
+      Icon: Layers,
+      icon: "border-blue-100 bg-blue-50 text-blue-600",
+    },
+    ...columns.map((column) => ({
+      status: column.id,
+      label: column.label,
+      ...(statusIcons[column.id] ?? {
+        Icon: ListChecks,
+        icon: "border-violet-100 bg-violet-50 text-violet-600",
+      }),
+    })),
+  ];
+
+  if (loading) {
+    return <LoadingState label="Loading assigned tickets..." />;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title="Unable to load assigned tickets"
+        message={typeof error === "string" ? error : error.message}
+        onRetry={onRetry}
+      />
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -93,8 +130,10 @@ export default function EmployeeDashboard({
         </div>
         <button
           type="button"
+          disabled={!canCreateTicket}
+          title={!canCreateTicket ? "Disabled by Admin (403)" : undefined}
           onClick={onNewTicket}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Plus size={16} aria-hidden="true" />
           New Ticket
@@ -102,7 +141,7 @@ export default function EmployeeDashboard({
       </div>
 
       <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5" aria-label="Ticket statistics">
-        {stats.map(({ status, label, Icon, icon }) => {
+        {statusStats.map(({ status, label, Icon, icon }) => {
           const value = status
             ? assignedTickets.filter((ticket) => ticket.status === status).length
             : assignedTickets.length;
@@ -131,7 +170,7 @@ export default function EmployeeDashboard({
             View all trackers <span aria-hidden="true">→</span>
           </button>
         </div>
-        <TicketTable tickets={assignedTickets} onSelectTicket={onSelectTicket} />
+        <TicketTable tickets={assignedTickets} iterations={iterations} columns={columns} onSelectTicket={onSelectTicket} />
       </section>
     </div>
   );

@@ -1,52 +1,37 @@
-import { STATUS_LABELS } from "../data/mockData.js";
-
-const typeStyles = {
-  STORY: "border-blue-200 bg-blue-50 text-blue-700",
-  DEFECT: "border-rose-200 bg-rose-50 text-rose-700",
-  FEATURE: "border-violet-200 bg-violet-50 text-violet-700",
-  TASK: "border-teal-200 bg-teal-50 text-teal-700",
-};
-
-const priorityStyles = {
-  HIGH: "border-red-200 bg-red-50 text-red-700",
-  MEDIUM: "border-amber-200 bg-amber-50 text-amber-700",
-  LOW: "border-slate-200 bg-slate-100 text-slate-600",
-};
-
-const priorityDots = {
-  HIGH: "bg-red-500",
-  MEDIUM: "bg-amber-500",
-  LOW: "bg-slate-400",
-};
-
-const statusStyles = {
-  TODO: "border-slate-200 bg-slate-100 text-slate-700",
-  IN_PROGRESS: "border-blue-200 bg-blue-50 text-blue-700",
-  TESTING: "border-amber-200 bg-amber-50 text-amber-700",
-  DONE: "border-emerald-200 bg-emerald-50 text-emerald-700",
-};
+import {
+  DEFAULT_KANBAN_COLUMNS,
+  getStatusLabel,
+} from "../data/mockData.js";
+import {
+  COLUMN_COLORS,
+  PRIORITY_STYLES,
+  TYPE_STYLES,
+} from "../constants/ui.js";
 
 function TypeBadge({ type }) {
   return (
-    <span className={`inline-flex items-center rounded-md border px-2 py-0.5 text-xs font-medium ${typeStyles[type] ?? "border-slate-200 bg-slate-100 text-slate-700"}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-md text-xs font-medium border ${TYPE_STYLES[type] ?? "border-slate-200 bg-slate-100 text-slate-700"}`}>
       {type}
     </span>
   );
 }
 
 function PriorityBadge({ priority }) {
+  const styles = PRIORITY_STYLES[priority];
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium ${priorityStyles[priority] ?? "border-slate-200 bg-slate-100 text-slate-700"}`}>
-      <span className={`size-1.5 rounded-full ${priorityDots[priority] ?? "bg-slate-400"}`} aria-hidden="true" />
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-xs font-medium border ${styles?.pill ?? "border-slate-200 bg-slate-100 text-slate-700"}`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${styles?.dot ?? "bg-slate-400"}`} aria-hidden="true" />
       {priority}
     </span>
   );
 }
 
-function StatusBadge({ status }) {
+function StatusBadge({ status, columns = DEFAULT_KANBAN_COLUMNS }) {
+  const column = columns.find((item) => item.id === status);
+  const styles = COLUMN_COLORS[column?.color ?? "slate"] ?? COLUMN_COLORS.slate;
   return (
-    <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium ${statusStyles[status] ?? "border-slate-200 bg-slate-100 text-slate-700"}`}>
-      {STATUS_LABELS[status] ?? status}
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium border ${styles.pill}`}>
+      {getStatusLabel(status, columns)}
     </span>
   );
 }

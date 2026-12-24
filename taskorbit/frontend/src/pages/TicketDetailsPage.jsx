@@ -1,6 +1,7 @@
-import { ArrowLeft, Columns3, Pencil } from "lucide-react";
+import { ArrowLeft, Columns3, LockKeyhole, Pencil } from "lucide-react";
 import { PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
-import { STATUSES, STATUS_LABELS } from "../data/mockData.js";
+import ErrorState from "../components/ErrorState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 
 function formatTimestamp(value) {
   if (!value) return "—";
@@ -26,12 +27,30 @@ export default function TicketDetailsPage({
   ticket,
   users,
   iterations,
+  columns,
   onBack,
   onEdit,
   onOpenBoard,
   onStatusChange,
   onIterationChange,
+  canEditTicket,
+  canMoveSprint,
+  loading = false,
+  error = null,
+  onRetry,
 }) {
+  if (loading) {
+    return <LoadingState label="Loading ticket details..." />;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title="Unable to load ticket details"
+        message={typeof error === "string" ? error : error.message}
+        onRetry={onRetry}
+      />
+    );
+  }
   if (!ticket) {
     return (
       <section className="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
@@ -76,8 +95,10 @@ export default function TicketDetailsPage({
           </button>
           <button
             type="button"
+            disabled={!canEditTicket}
+            title={!canEditTicket ? "Read-only: Edit authority disabled by Admin" : undefined}
             onClick={onEdit}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >
             <Pencil size={15} aria-hidden="true" />
             Edit Ticket
@@ -91,7 +112,7 @@ export default function TicketDetailsPage({
             <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-700">{ticket.code}</span>
             <TypeBadge type={ticket.type} />
             <PriorityBadge priority={ticket.priority} />
-            <StatusBadge status={ticket.status} />
+            <StatusBadge status={ticket.status} columns={columns} />
           </div>
           <h1 className="text-2xl font-bold tracking-tight text-slate-900">{ticket.title}</h1>
           <section aria-labelledby="ticket-description-heading">
@@ -121,19 +142,26 @@ export default function TicketDetailsPage({
               onChange={(event) => onStatusChange(event.target.value)}
               className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
             >
-              {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+              {columns.map((column) => <option key={column.id} value={column.id}>{column.label}</option>)}
             </select>
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Sprint Folder
             <select
               value={ticket.iterationId ?? ""}
+              disabled={!canMoveSprint}
               onChange={(event) => onIterationChange(event.target.value === "" ? null : Number(event.target.value))}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
+              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
             >
               <option value="">Backlog</option>
               {iterations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </select>
+            {!canMoveSprint && (
+              <span className="mt-1.5 inline-flex items-center gap-1 text-xs text-slate-500">
+                <LockKeyhole size={12} aria-hidden="true" />
+                Sprint move restricted by Admin
+              </span>
+            )}
           </label>
           <dl className="space-y-3 border-t border-slate-100 pt-4 text-sm">
             <div className="flex items-start justify-between gap-3">

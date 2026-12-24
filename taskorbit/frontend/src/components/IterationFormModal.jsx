@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
+import Modal from "./Modal.jsx";
 
 const fieldClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
@@ -7,6 +8,7 @@ const fieldClass =
 export default function IterationFormModal({
   mode,
   iteration,
+  fieldErrors = {},
   onClose,
   onSubmit,
 }) {
@@ -52,18 +54,7 @@ export default function IterationFormModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="iteration-form-title"
-        className="animate-in my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
-      >
+    <Modal labelledBy="iteration-form-title" onClose={onClose} panelClassName="p-5 sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 id="iteration-form-title" className="text-lg font-semibold tracking-tight text-slate-900">
@@ -102,6 +93,9 @@ export default function IterationFormModal({
               aria-invalid={Boolean(error)}
               aria-required="true"
             />
+            {fieldErrors.name && (
+              <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.name}</span>
+            )}
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">
@@ -114,6 +108,9 @@ export default function IterationFormModal({
                 className={fieldClass}
                 aria-required="true"
               />
+              {fieldErrors.startDate && (
+                <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.startDate}</span>
+              )}
             </label>
             <label className="block text-sm font-medium text-slate-700">
               End Date <span className="text-rose-600">*</span>
@@ -125,6 +122,9 @@ export default function IterationFormModal({
                 className={fieldClass}
                 aria-required="true"
               />
+              {fieldErrors.endDate && (
+                <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.endDate}</span>
+              )}
             </label>
           </div>
           <label className="block text-sm font-medium text-slate-700">
@@ -137,6 +137,9 @@ export default function IterationFormModal({
               placeholder="Add a short sprint summary (optional)"
               rows={3}
             />
+            {fieldErrors.description && (
+              <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.description}</span>
+            )}
           </label>
           <div className="flex flex-col-reverse gap-2 border-t border-slate-100 pt-4 sm:flex-row sm:justify-end">
             <button
@@ -155,7 +158,6 @@ export default function IterationFormModal({
             </button>
           </div>
         </form>
-      </section>
-    </div>
+    </Modal>
   );
 }

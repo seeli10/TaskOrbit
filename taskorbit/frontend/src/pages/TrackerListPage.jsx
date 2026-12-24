@@ -1,12 +1,25 @@
 import { useMemo, useState } from "react";
 import { Search, SearchX, X } from "lucide-react";
 import { Avatar, PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
-import { PRIORITIES, STATUSES, STATUS_LABELS, TYPES, getIterationName } from "../data/mockData.js";
+import ErrorState from "../components/ErrorState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
+import { PRIORITIES, TYPES, getIterationName } from "../data/mockData.js";
 
 const selectClass =
   "w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 shadow-sm outline-none transition focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
 
-export default function TrackerListPage({ tickets, users, onNewTicket, onSelectTicket }) {
+export default function TrackerListPage({
+  tickets,
+  users,
+  iterations,
+  columns,
+  onNewTicket,
+  onSelectTicket,
+  canCreateTicket,
+  loading = false,
+  error = null,
+  onRetry,
+}) {
   const [filters, setFilters] = useState({
     search: "",
     type: "",
@@ -43,6 +56,19 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
     setFilters({ search: "", type: "", status: "", priority: "", assignee: "" });
   }
 
+  if (loading) {
+    return <LoadingState label="Loading tickets..." />;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title="Unable to load tickets"
+        message={typeof error === "string" ? error : error.message}
+        onRetry={onRetry}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -52,8 +78,10 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
         </div>
         <button
           type="button"
+          disabled={!canCreateTicket}
+          title={!canCreateTicket ? "Disabled by Admin (403)" : undefined}
           onClick={onNewTicket}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <span className="text-lg leading-none" aria-hidden="true">+</span>
           New Ticket
@@ -79,7 +107,7 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
           </select>
           <select aria-label="Filter by status" value={filters.status} onChange={(event) => setFilter("status", event.target.value)} className={`md:col-span-2 ${selectClass}`}>
             <option value="">All Statuses</option>
-            {STATUSES.map((status) => <option key={status} value={status}>{STATUS_LABELS[status]}</option>)}
+            {columns.map((column) => <option key={column.id} value={column.id}>{column.label}</option>)}
           </select>
           <select aria-label="Filter by priority" value={filters.priority} onChange={(event) => setFilter("priority", event.target.value)} className={`md:col-span-2 ${selectClass}`}>
             <option value="">All Priorities</option>
@@ -118,6 +146,7 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
               <tbody className="divide-y divide-slate-100">
                 {filteredTickets.map((ticket) => {
                   const assignee = users.find((user) => user.id === ticket.assignedToId);
+                  const sprint = iterations.find((iteration) => iteration.id === ticket.iterationId);
                   return (
                     <tr
                       key={ticket.id}
@@ -135,7 +164,7 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
                       <td className="max-w-xs px-5 py-4"><span className="block truncate text-sm font-medium text-slate-800">{ticket.title}</span></td>
                       <td className="px-5 py-4"><TypeBadge type={ticket.type} /></td>
                       <td className="px-5 py-4"><PriorityBadge priority={ticket.priority} /></td>
-                      <td className="px-5 py-4"><StatusBadge status={ticket.status} /></td>
+                      <td className="px-5 py-4"><StatusBadge status={ticket.status} columns={columns} /></td>
                       <td className="whitespace-nowrap px-5 py-4">
                         {assignee ? (
                           <span className="flex items-center gap-2 text-sm text-slate-700">
@@ -146,7 +175,7 @@ export default function TrackerListPage({ tickets, users, onNewTicket, onSelectT
                           <span className="text-sm italic text-slate-400">Unassigned</span>
                         )}
                       </td>
-                      <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{getIterationName(ticket.iterationId)}</td>
+                      <td className="whitespace-nowrap px-5 py-4 text-sm text-slate-600">{sprint?.name ?? getIterationName(ticket.iterationId)}</td>
                     </tr>
                   );
                 })}
