@@ -34,7 +34,7 @@ function EmployeeTable({
 }) {
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[980px] text-left">
+      <table className="w-full min-w-245 text-left">
         <thead className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
           <tr>
             <th scope="col" className="px-5 py-3">Employee</th>

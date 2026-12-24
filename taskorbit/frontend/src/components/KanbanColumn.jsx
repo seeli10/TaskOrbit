@@ -48,7 +48,7 @@ export default function KanbanColumn({
       }}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className={`kanban-col flex max-h-[calc(100vh-220px)] min-h-[520px] w-[300px] shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 border-t-4 bg-slate-100/90 ${style.top} ${dragOver ? "drag-over" : ""}`}
+      className={`kanban-col flex max-h-[calc(100vh-220px)] min-h-130 w-75 shrink-0 snap-start flex-col overflow-hidden rounded-2xl border border-slate-200 border-t-4 bg-slate-100/90 ${style.top} ${dragOver ? "drag-over" : ""}`}
       aria-label={`${column.label} column`}
     >
       <div className="flex shrink-0 items-center justify-between border-b border-slate-200/80 bg-white/65 px-3.5 py-3">
@@ -76,7 +76,6 @@ export default function KanbanColumn({
             onClick={() => onQuickAdd(column.id)}
             className="rounded-md p-1 text-slate-500 transition hover:bg-white hover:text-blue-700 disabled:cursor-not-allowed disabled:opacity-40"
             aria-label={`Add ticket to ${column.label}`}
-            title={`Add ticket to ${column.label}`}
           >
             <Plus size={16} aria-hidden="true" />
           </button>
@@ -100,7 +99,7 @@ export default function KanbanColumn({
             />
           ))
         ) : (
-          <div className="flex min-h-[140px] flex-1 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white/40 px-4 text-center text-xs text-slate-400">
+          <div className="flex min-h-35 flex-1 flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-slate-300 bg-white/40 px-4 text-center text-xs text-slate-400">
             {dragOver ? (
               "Drop ticket here"
             ) : (

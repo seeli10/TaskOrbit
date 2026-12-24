@@ -36,7 +36,7 @@ function TicketTable({ tickets, columns, iterations, onSelectTicket }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse text-left">
+      <table className="w-full min-w-190 border-collapse text-left">
         <thead className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
           <tr>
             {["Code", "Title", "Type", "Priority", "Status", "Sprint"].map((heading) => (
