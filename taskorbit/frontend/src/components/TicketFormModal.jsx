@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 import { AlertCircle, X } from "lucide-react";
 import { PRIORITIES, TYPES } from "../data/mockData.js";
+import Modal from "./Modal.jsx";
 
 const inputClass =
   "mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 shadow-sm outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:ring-3 focus:ring-blue-100";
@@ -9,6 +10,9 @@ export default function TicketFormModal({
   mode,
   ticket,
   users,
+  initialValues,
+  canEdit,
+  fieldErrors = {},
   onClose,
   onSubmit,
 }) {
@@ -18,10 +22,13 @@ export default function TicketFormModal({
     type: ticket?.type ?? "STORY",
     priority: ticket?.priority ?? "MEDIUM",
     assignedToId: ticket?.assignedToId ?? "",
+    status: ticket?.status ?? initialValues?.status ?? "TODO",
+    iterationId: ticket?.iterationId ?? initialValues?.iterationId ?? null,
   });
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const submittedRef = useRef(false);
+  const isReadOnly = mode === "edit" && !canEdit;
   const employees = users.filter((user) => user.role === "EMPLOYEE" && user.active);
   const assignedUser = users.find((user) => user.id === ticket?.assignedToId);
   const hasInactiveAssignee = assignedUser && !assignedUser.active;
@@ -34,9 +41,17 @@ export default function TicketFormModal({
 
   function submit(event) {
     event.preventDefault();
+    if (isReadOnly) return;
     if (submittedRef.current || submitting) return;
     if (!values.title.trim()) {
       setError("Enter a ticket title before saving.");
+      return;
+    }
+    if (
+      values.assignedToId !== "" &&
+      !employees.some((user) => String(user.id) === String(values.assignedToId))
+    ) {
+      setError("Choose an active employee as the assignee or leave the ticket unassigned.");
       return;
     }
     submittedRef.current = true;
@@ -51,18 +66,7 @@ export default function TicketFormModal({
   }
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-900/50 p-4 backdrop-blur-sm"
-      onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose();
-      }}
-    >
-      <section
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="ticket-form-title"
-        className="animate-in my-auto max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl sm:p-6"
-      >
+    <Modal labelledBy="ticket-form-title" onClose={onClose} panelClassName="p-5 sm:p-6">
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <h2 id="ticket-form-title" className="text-lg font-semibold tracking-tight text-slate-900">
@@ -85,6 +89,11 @@ export default function TicketFormModal({
         </div>
 
         <form onSubmit={submit} className="space-y-4">
+          {isReadOnly && (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-800" role="status">
+              Read-only: Edit authority disabled by Admin
+            </div>
+          )}
           {error && (
             <div id="ticket-form-error" className="flex gap-2 rounded-xl border border-rose-200 bg-rose-50 p-3 text-sm text-rose-700" role="alert">
               <AlertCircle size={17} className="mt-0.5 shrink-0" aria-hidden="true" />
@@ -94,7 +103,8 @@ export default function TicketFormModal({
           <label className="block text-sm font-medium text-slate-700">
             Title <span className="text-rose-600">*</span>
             <input
-              autoFocus
+              autoFocus={!isReadOnly}
+              disabled={isReadOnly}
               name="title"
               value={values.title}
               onChange={updateField}
@@ -104,10 +114,14 @@ export default function TicketFormModal({
               aria-describedby={error ? "ticket-form-error" : undefined}
               aria-required="true"
             />
+            {fieldErrors.title && (
+              <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.title}</span>
+            )}
           </label>
           <label className="block text-sm font-medium text-slate-700">
             Description
             <textarea
+              disabled={isReadOnly}
               name="description"
               value={values.description}
               onChange={updateField}
@@ -115,24 +129,34 @@ export default function TicketFormModal({
               placeholder="Add helpful context (optional)"
               rows={3}
             />
+            {fieldErrors.description && (
+              <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.description}</span>
+            )}
           </label>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <label className="block text-sm font-medium text-slate-700">
               Type
-              <select name="type" value={values.type} onChange={updateField} className={inputClass}>
+              <select disabled={isReadOnly} name="type" value={values.type} onChange={updateField} className={inputClass}>
                 {TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
               </select>
+              {fieldErrors.type && (
+                <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.type}</span>
+              )}
             </label>
             <label className="block text-sm font-medium text-slate-700">
               Priority
-              <select name="priority" value={values.priority} onChange={updateField} className={inputClass}>
+              <select disabled={isReadOnly} name="priority" value={values.priority} onChange={updateField} className={inputClass}>
                 {PRIORITIES.map((priority) => <option key={priority} value={priority}>{priority}</option>)}
               </select>
+              {fieldErrors.priority && (
+                <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.priority}</span>
+              )}
             </label>
           </div>
           <label className="block text-sm font-medium text-slate-700">
             Assignee
             <select
+              disabled={isReadOnly}
               name="assignedToId"
               value={values.assignedToId}
               onChange={updateField}
@@ -146,6 +170,9 @@ export default function TicketFormModal({
                 <option key={user.id} value={user.id}>{user.name}</option>
               ))}
             </select>
+            {fieldErrors.assignedToId && (
+              <span className="mt-1 block text-xs text-rose-600" role="alert">{fieldErrors.assignedToId}</span>
+            )}
             {hasInactiveAssignee && (
               <span className="mt-2 block rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
                 This ticket is assigned to an inactive user. Reassign it to an active employee if needed.
@@ -162,14 +189,13 @@ export default function TicketFormModal({
             </button>
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || isReadOnly}
               className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {submitting ? "Saving..." : mode === "edit" ? "Save changes" : "Create ticket"}
             </button>
           </div>
         </form>
-      </section>
-    </div>
+    </Modal>
   );
 }

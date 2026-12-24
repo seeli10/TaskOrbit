@@ -24,9 +24,9 @@ export function createTicket(tickets, values) {
     description: values.description.trim(),
     type: values.type,
     priority: values.priority,
-    status: "TODO",
+    status: values.status ?? "TODO",
     assignedToId: values.assignedToId,
-    iterationId: null,
+    iterationId: values.iterationId ?? null,
     createdAt: now,
     updatedAt: now,
   };
