@@ -27,9 +27,21 @@ public class UserRepository {
 
     public Optional<User> findByUsername(String username) {
         List<User> users = jdbcTemplate.query(
-                userSelect() + " WHERE username = ?",
+                userSelect() + " WHERE LOWER(username) = LOWER(?)",
                 (rs, rowNum) -> mapUser(rs),
-                username
+                username.trim()
+        );
+        return users.stream().findFirst();
+    }
+
+    // Login using either username or email
+    public Optional<User> findByUsernameOrEmail(String login) {
+        List<User> users = jdbcTemplate.query(
+                userSelect() +
+                        " WHERE LOWER(username) = LOWER(?) OR LOWER(email) = LOWER(?)",
+                (rs, rowNum) -> mapUser(rs),
+                login.trim(),
+                login.trim()
         );
         return users.stream().findFirst();
     }
@@ -59,6 +71,7 @@ public class UserRepository {
                  password_hash_version)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 2)
                 """;
+
         KeyHolder keyHolder = new GeneratedKeyHolder();
 
         jdbcTemplate.update(connection -> {
@@ -86,9 +99,11 @@ public class UserRepository {
         Number generatedId = keyHolder.getKeys() == null
                 ? null
                 : (Number) keyHolder.getKeys().get("id");
+
         if (generatedId == null) {
             throw new IllegalStateException("User ID was not generated.");
         }
+
         return findById(generatedId.longValue()).orElseThrow();
     }
 
@@ -108,6 +123,7 @@ public class UserRepository {
                 request.active(),
                 id
         );
+
         return rows == 0 ? Optional.empty() : findById(id);
     }
 
@@ -157,7 +173,10 @@ public class UserRepository {
         ) > 0;
     }
 
-    public boolean updatePermissions(long id, Map<String, Boolean> permissions) {
+    public boolean updatePermissions(
+            long id,
+            Map<String, Boolean> permissions
+    ) {
         int rows = jdbcTemplate.update("""
                         UPDATE users
                         SET can_create_ticket = ?,
@@ -174,11 +193,15 @@ public class UserRepository {
                 permissions.getOrDefault("canManageKanbanStatuses", true),
                 id
         );
+
         return rows > 0;
     }
 
     public boolean delete(long id) {
-        return jdbcTemplate.update("DELETE FROM users WHERE id = ?", id) > 0;
+        return jdbcTemplate.update(
+                "DELETE FROM users WHERE id = ?",
+                id
+        ) > 0;
     }
 
     private String userSelect() {
@@ -197,6 +220,7 @@ public class UserRepository {
                 rs.getString("username"),
                 rs.getString("password_hash")
         );
+
         user.setId(rs.getLong("id"));
         user.setName(rs.getString("name"));
         user.setEmail(rs.getString("email"));
@@ -205,14 +229,20 @@ public class UserRepository {
         user.setDesignation(rs.getString("designation"));
         user.setRole(rs.getString("role"));
         user.setActive(rs.getBoolean("active"));
+
         user.setPermissions(Map.of(
                 "canCreateTicket", rs.getBoolean("can_create_ticket"),
                 "canEditTicket", rs.getBoolean("can_edit_ticket"),
                 "canCreateEditSprint", rs.getBoolean("can_create_edit_sprint"),
                 "canMoveSprint", rs.getBoolean("can_move_sprint"),
-                "canManageKanbanStatuses", rs.getBoolean("can_manage_kanban_statuses")
+                "canManageKanbanStatuses",
+                rs.getBoolean("can_manage_kanban_statuses")
         ));
-        user.setPasswordHashVersion(rs.getInt("password_hash_version"));
+
+        user.setPasswordHashVersion(
+                rs.getInt("password_hash_version")
+        );
+
         return user;
     }
 }

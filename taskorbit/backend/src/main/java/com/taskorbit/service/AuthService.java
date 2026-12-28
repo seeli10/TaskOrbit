@@ -1,3 +1,4 @@
+
 package com.taskorbit.service;
 
 import com.taskorbit.integration.repository.UserRepository;
@@ -34,10 +35,12 @@ public class AuthService implements UserDetailsService {
 
     @Override
     public User loadUserByUsername(String username) {
-        return userRepository.findByUsername(username)
+        return userRepository.findByUsernameOrEmail(username)
                 .filter(User::isEnabled)
                 .orElseThrow(() ->
-                        new UsernameNotFoundException("Invalid username or password"));
+                        new UsernameNotFoundException(
+                                "Invalid username or password"
+                        ));
     }
 
     public String encodePassword(String password) {
@@ -51,24 +54,31 @@ public class AuthService implements UserDetailsService {
     public boolean isSelf(long userId) {
         Authentication authentication =
                 SecurityContextHolder.getContext().getAuthentication();
+
         if (authentication == null ||
                 !(authentication.getPrincipal() instanceof User user)) {
             return false;
         }
+
         return user.getId() != null && user.getId() == userId;
     }
 
     private User authenticatePassword(User user, String password) {
         if (!passwordEncoder.matches(password, user.getPassword())) {
-            throw new IllegalArgumentException("Invalid username or password");
+            throw new IllegalArgumentException(
+                    "Invalid username or password"
+            );
         }
         return user;
     }
 
     public User authenticateWithPassword(String username, String password) {
-        return userRepository.findByUsername(username)
+        return userRepository.findByUsernameOrEmail(username)
                 .filter(User::isEnabled)
                 .map(user -> authenticatePassword(user, password))
-                .orElseThrow(() -> new IllegalArgumentException("Invalid username or password"));
+                .orElseThrow(() ->
+                        new IllegalArgumentException(
+                                "Invalid username or password"
+                        ));
     }
 }

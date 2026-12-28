@@ -11,12 +11,14 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.time.Instant;
+import java.sql.Timestamp;
 
 @Repository
 public class TicketRepository {
@@ -31,11 +33,15 @@ public class TicketRepository {
     public List<Ticket> findAll() {
         String sql = "SELECT * FROM tickets ORDER BY id";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) -> mapTicket(rs));
+        return jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> mapTicket(rs)
+        );
     }
 
     // Get ticket by ID
     public Optional<Ticket> findById(long id) {
+
         String sql = "SELECT * FROM tickets WHERE id = ?";
 
         List<Ticket> tickets = jdbcTemplate.query(
@@ -66,19 +72,24 @@ public class TicketRepository {
                     new String[]{"id"}
             );
 
-            // Generate a unique temporary code
             String temporaryCode =
-                    "TMP-" + UUID.randomUUID().toString().substring(0, 16);
+                    "TMP-" + UUID.randomUUID()
+                    .toString().substring(0, 16);
 
             ps.setString(1, temporaryCode);
             ps.setString(2, request.title().trim());
-            ps.setString(3,
+
+            ps.setString(
+                    3,
                     request.description() == null
                             ? ""
-                            : request.description().trim());
+                            : request.description().trim()
+            );
+
             ps.setString(4, defaultValue(request.type(), "STORY"));
             ps.setString(5, defaultValue(request.priority(), "MEDIUM"));
             ps.setString(6, defaultValue(request.status(), "TODO"));
+
             ps.setObject(7, request.assignedToId());
             ps.setObject(8, request.iterationId());
 
@@ -86,7 +97,6 @@ public class TicketRepository {
 
         }, keyHolder);
 
-        // Retrieve only the generated ID
         Map<String, Object> keys = keyHolder.getKeys();
 
         Number generatedId = keys != null
@@ -102,7 +112,6 @@ public class TicketRepository {
 
         long id = generatedId.longValue();
 
-        // Generate final ticket code
         String code = String.format("TKT-%03d", id);
 
         jdbcTemplate.update(
@@ -115,7 +124,10 @@ public class TicketRepository {
     }
 
     // Update ticket
-    public Optional<Ticket> update(long id, TicketRequest request) {
+    public Optional<Ticket> update(
+            long id,
+            TicketRequest request
+    ) {
 
         String sql = """
                 UPDATE tickets
@@ -125,20 +137,22 @@ public class TicketRepository {
                     priority = ?,
                     status = ?,
                     assigned_to_id = ?,
-                    iteration_id = ?,
-                    updated_at = NOW()
+                    iteration_id = ?
                 WHERE id = ?
                 """;
 
         int rows = jdbcTemplate.update(
                 sql,
                 request.title().trim(),
+
                 request.description() == null
                         ? ""
                         : request.description().trim(),
+
                 defaultValue(request.type(), "STORY"),
                 defaultValue(request.priority(), "MEDIUM"),
                 defaultValue(request.status(), "TODO"),
+
                 request.assignedToId(),
                 request.iterationId(),
                 id
@@ -157,11 +171,11 @@ public class TicketRepository {
         return jdbcTemplate.update(sql, id) > 0;
     }
 
-    // Safely read nullable PostgreSQL integer/bigint values
+    // Read nullable integer/bigint values
     private Long getNullableLong(
-            java.sql.ResultSet rs,
+            ResultSet rs,
             String columnName
-    ) throws java.sql.SQLException {
+    ) throws SQLException {
 
         Object value = rs.getObject(columnName);
 
@@ -170,7 +184,38 @@ public class TicketRepository {
                 : ((Number) value).longValue();
     }
 
+    // Read timestamp only if the column exists
+    private Instant getNullableInstant(
+            ResultSet rs,
+            String columnName
+    ) throws SQLException {
+
+        ResultSetMetaData metadata = rs.getMetaData();
+
+        boolean columnExists = false;
+
+        for (int i = 1; i <= metadata.getColumnCount(); i++) {
+            if (metadata.getColumnLabel(i)
+                    .equalsIgnoreCase(columnName)) {
+                columnExists = true;
+                break;
+            }
+        }
+
+        if (!columnExists) {
+            return null;
+        }
+
+        Timestamp timestamp = rs.getTimestamp(columnName);
+
+        return timestamp == null
+                ? null
+                : timestamp.toInstant();
+    }
+
+    // Map database row to Ticket
     private Ticket mapTicket(ResultSet rs) throws SQLException {
+
         return new Ticket(
                 rs.getLong("id"),
                 rs.getString("code"),
@@ -181,8 +226,8 @@ public class TicketRepository {
                 rs.getString("status"),
                 getNullableLong(rs, "assigned_to_id"),
                 getNullableLong(rs, "iteration_id"),
-                rs.getTimestamp("created_at").toInstant(),
-                rs.getTimestamp("updated_at").toInstant()
+                getNullableInstant(rs, "created_at"),
+                getNullableInstant(rs, "updated_at")
         );
     }
 
@@ -191,6 +236,7 @@ public class TicketRepository {
             String value,
             String defaultValue
     ) {
+
         return value == null || value.isBlank()
                 ? defaultValue
                 : value.trim().toUpperCase().replace(' ', '_');
