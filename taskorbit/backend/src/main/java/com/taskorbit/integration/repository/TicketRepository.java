@@ -10,6 +10,8 @@ import org.springframework.jdbc.support.KeyHolder;
 import org.springframework.stereotype.Repository;
 
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
@@ -29,19 +31,7 @@ public class TicketRepository {
     public List<Ticket> findAll() {
         String sql = "SELECT * FROM tickets ORDER BY id";
 
-        return jdbcTemplate.query(sql, (rs, rowNum) ->
-                new Ticket(
-                        rs.getLong("id"),
-                        rs.getString("code"),
-                        rs.getString("title"),
-                        rs.getString("description"),
-                        rs.getString("type"),
-                        rs.getString("priority"),
-                        rs.getString("status"),
-                        getNullableLong(rs, "assigned_to_id"),
-                        getNullableLong(rs, "iteration_id")
-                )
-        );
+        return jdbcTemplate.query(sql, (rs, rowNum) -> mapTicket(rs));
     }
 
     // Get ticket by ID
@@ -50,18 +40,7 @@ public class TicketRepository {
 
         List<Ticket> tickets = jdbcTemplate.query(
                 sql,
-                (rs, rowNum) ->
-                        new Ticket(
-                                rs.getLong("id"),
-                                rs.getString("code"),
-                                rs.getString("title"),
-                                rs.getString("description"),
-                                rs.getString("type"),
-                                rs.getString("priority"),
-                                rs.getString("status"),
-                                getNullableLong(rs, "assigned_to_id"),
-                                getNullableLong(rs, "iteration_id")
-                        ),
+                (rs, rowNum) -> mapTicket(rs),
                 id
         );
 
@@ -146,7 +125,8 @@ public class TicketRepository {
                     priority = ?,
                     status = ?,
                     assigned_to_id = ?,
-                    iteration_id = ?
+                    iteration_id = ?,
+                    updated_at = NOW()
                 WHERE id = ?
                 """;
 
@@ -188,6 +168,22 @@ public class TicketRepository {
         return value == null
                 ? null
                 : ((Number) value).longValue();
+    }
+
+    private Ticket mapTicket(ResultSet rs) throws SQLException {
+        return new Ticket(
+                rs.getLong("id"),
+                rs.getString("code"),
+                rs.getString("title"),
+                rs.getString("description"),
+                rs.getString("type"),
+                rs.getString("priority"),
+                rs.getString("status"),
+                getNullableLong(rs, "assigned_to_id"),
+                getNullableLong(rs, "iteration_id"),
+                rs.getTimestamp("created_at").toInstant(),
+                rs.getTimestamp("updated_at").toInstant()
+        );
     }
 
     // Default values

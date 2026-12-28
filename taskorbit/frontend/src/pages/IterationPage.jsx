@@ -1,6 +1,8 @@
 import { Archive, CalendarDays, Folder, FolderOpen, FolderPlus } from "lucide-react";
 import { formatIterationDate } from "../components/FolderTicketList.jsx";
 import FolderTicketList from "../components/FolderTicketList.jsx";
+import ErrorState from "../components/ErrorState.jsx";
+import LoadingState from "../components/LoadingState.jsx";
 
 function dateWindow(iteration) {
   return `${formatIterationDate(iteration.startDate)} → ${formatIterationDate(iteration.endDate)}`;
@@ -10,6 +12,7 @@ export default function IterationPage({
   tickets,
   users,
   iterations,
+  columns,
   selectedIterationId,
   onSelectIteration,
   onNewIteration,
@@ -17,6 +20,11 @@ export default function IterationPage({
   onMoveTicket,
   onSelectTicket,
   onOpenBoard,
+  canCreateEditSprint,
+  canMoveSprint,
+  loading = false,
+  error = null,
+  onRetry,
 }) {
   const currentIteration =
     iterations.find((iteration) => iteration.id === selectedIterationId) ?? null;
@@ -31,6 +39,19 @@ export default function IterationPage({
     ]),
   );
 
+  if (loading) {
+    return <LoadingState label="Loading sprint folders..." />;
+  }
+  if (error) {
+    return (
+      <ErrorState
+        title="Unable to load sprint folders"
+        message={typeof error === "string" ? error : error.message}
+        onRetry={onRetry}
+      />
+    );
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -42,8 +63,10 @@ export default function IterationPage({
         </div>
         <button
           type="button"
+          disabled={!canCreateEditSprint}
+          title={!canCreateEditSprint ? "Sprint editing restricted by Admin" : undefined}
           onClick={onNewIteration}
-          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700"
+          className="inline-flex items-center justify-center gap-2 self-start rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <FolderPlus size={16} aria-hidden="true" />
           New Sprint Folder
@@ -138,8 +161,10 @@ export default function IterationPage({
               {currentIteration && (
                 <button
                   type="button"
+                  disabled={!canCreateEditSprint}
+                  title={!canCreateEditSprint ? "Sprint editing restricted by Admin" : undefined}
                   onClick={() => onEditIteration(currentIteration)}
-                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   Edit Sprint
                 </button>
@@ -159,6 +184,8 @@ export default function IterationPage({
               tickets={folderTickets}
               users={users}
               iterations={iterations}
+              columns={columns}
+              canMoveSprint={canMoveSprint}
               onMove={onMoveTicket}
               onSelectTicket={onSelectTicket}
             />

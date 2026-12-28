@@ -3,9 +3,13 @@ package com.taskorbit.model;
 import com.taskorbit.model.IterationModel.Iteration;
 import com.taskorbit.model.IterationModel.IterationRequest;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -40,8 +44,25 @@ public final class BoardModel {
             String priority,      // HIGH / MEDIUM / LOW
             String status,        // TODO / IN_PROGRESS / TESTING / DONE
             Long assignedToId,    // user id, or null = Unassigned
-            Long iterationId      // sprint folder id, or null = Backlog
-    ) {}
+            Long iterationId,     // sprint folder id, or null = Backlog
+            Instant createdAt,
+            Instant updatedAt
+    ) {
+        public Ticket(
+                long id,
+                String code,
+                String title,
+                String description,
+                String type,
+                String priority,
+                String status,
+                Long assignedToId,
+                Long iterationId
+        ) {
+            this(id, code, title, description, type, priority, status,
+                    assignedToId, iterationId, null, null);
+        }
+    }
 
     /**
      * Body for creating (POST) or editing (PUT) a ticket. Only "title" is required.
@@ -74,8 +95,64 @@ public final class BoardModel {
             long id,
             String username,  // login name, e.g. "admin"
             String name,      // display name
+            String email,
+            String employeeId,
+            String department,
+            String designation,
             String role,      // EMPLOYEE / ADMIN
+            boolean active,
+            Map<String, Boolean> permissions
+    ) {
+        public UserSummary(long id, String username, String name, String role, boolean active) {
+            this(id, username, name, username, username, "Unassigned",
+                    "Team Member", role, active, Map.of());
+        }
+    }
+
+    public record UserCreateRequest(
+            @NotBlank(message = "Enter a username.") String username,
+            @NotBlank(message = "Enter a password.")
+            @Size(min = 8, message = "Password must contain at least 8 characters.")
+            String password,
+            @NotBlank(message = "Enter a name.") String name,
+            @NotBlank(message = "Enter an email.") String email,
+            @NotBlank(message = "Enter an employee ID.") String employeeId,
+            @NotBlank(message = "Enter a department.") String department,
+            @NotBlank(message = "Enter a designation.") String designation,
+            @Pattern(regexp = "EMPLOYEE|ADMIN", message = "Role must be EMPLOYEE or ADMIN.")
+            String role,
             boolean active
+    ) {}
+
+    public record UserUpdateRequest(
+            @NotBlank(message = "Enter a name.") String name,
+            @NotBlank(message = "Enter an email.") String email,
+            @NotBlank(message = "Enter an employee ID.") String employeeId,
+            @NotBlank(message = "Enter a department.") String department,
+            @NotBlank(message = "Enter a designation.") String designation,
+            @Pattern(regexp = "EMPLOYEE|ADMIN", message = "Role must be EMPLOYEE or ADMIN.")
+            String role,
+            boolean active
+    ) {}
+
+    public record ActiveRequest(boolean active) {}
+
+    public record PermissionsRequest(
+            @NotNull(message = "Permissions are required.")
+            Map<String, Boolean> permissions
+    ) {}
+
+    public record PasswordUpdateRequest(
+            @NotBlank(message = "Enter a password.")
+            @Size(min = 8, message = "Password must contain at least 8 characters.")
+            String password
+    ) {}
+
+    public record StatusConfig(
+            @NotBlank(message = "Status ID is required.") String id,
+            @NotBlank(message = "Status label is required.") String label,
+            @NotBlank(message = "Status color is required.") String color,
+            boolean locked
     ) {}
 
     // ---------- temporary in-memory data ----------

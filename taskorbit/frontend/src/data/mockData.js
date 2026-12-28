@@ -1,6 +1,14 @@
-export const TYPES = ["STORY", "DEFECT", "FEATURE", "TASK"];
+import {
+  COLUMN_COLORS,
+  DEFAULT_EMPLOYEE_PERMISSIONS,
+  DEFAULT_COLUMNS,
+  TICKET_PRIORITIES,
+  TICKET_TYPES,
+} from "../constants/ui.js";
+
+export const TYPES = TICKET_TYPES;
 export const STATUSES = ["TODO", "IN_PROGRESS", "TESTING", "DONE"];
-export const PRIORITIES = ["LOW", "MEDIUM", "HIGH"];
+export const PRIORITIES = TICKET_PRIORITIES;
 
 export const STATUS_LABELS = {
   TODO: "To Do",
@@ -9,6 +17,37 @@ export const STATUS_LABELS = {
   DONE: "Done",
 };
 
+export const DEFAULT_KANBAN_COLUMNS = DEFAULT_COLUMNS;
+
+export const KANBAN_COLORS = [
+  "slate",
+  "blue",
+  "amber",
+  "emerald",
+  "violet",
+  "rose",
+  "cyan",
+  "indigo",
+];
+
+export const KANBAN_COLOR_STYLES = Object.fromEntries(
+  Object.entries(COLUMN_COLORS).map(([color, styles]) => [
+    color,
+    {
+      top: styles.topBar,
+      dot: styles.dot,
+      count: styles.badge,
+      badge: styles.pill,
+    },
+  ]),
+);
+
+export function getStatusLabel(status, columns = DEFAULT_KANBAN_COLUMNS) {
+  return columns.find((column) => column.id === status)?.label
+    ?? STATUS_LABELS[status]
+    ?? status;
+}
+
 export const CURRENT_USER_ID = 2;
 
 export const users = [
@@ -16,6 +55,9 @@ export const users = [
     id: 1,
     name: "Admin User",
     email: "admin@taskorbit.demo",
+    employeeId: "ADM-001",
+    department: "Operations",
+    designation: "Administrator",
     role: "ADMIN",
     active: true,
   },
@@ -23,43 +65,67 @@ export const users = [
     id: 2,
     name: "Demo Employee",
     email: "demo.employee@taskorbit.demo",
+    employeeId: "EMP-002",
+    department: "Engineering",
+    designation: "Frontend Developer",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
   {
     id: 3,
     name: "Jeyasili",
     email: "jeyasili@taskorbit.demo",
+    employeeId: "EMP-003",
+    department: "QA",
+    designation: "QA Engineer",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
   {
     id: 4,
     name: "Raja Sri",
     email: "raja.sri@taskorbit.demo",
+    employeeId: "EMP-004",
+    department: "Design",
+    designation: "UX Designer",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
   {
     id: 5,
     name: "Bencyregilin",
     email: "bencyregilin@taskorbit.demo",
+    employeeId: "EMP-005",
+    department: "Operations",
+    designation: "Operations Coordinator",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
   {
     id: 6,
     name: "Amalaanisha",
     email: "amalaanisha@taskorbit.demo",
+    employeeId: "EMP-006",
+    department: "Engineering",
+    designation: "Backend Developer",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
   {
     id: 7,
     name: "Jebastin",
     email: "jebastin@taskorbit.demo",
+    employeeId: "EMP-007",
+    department: "Engineering",
+    designation: "Full-stack Engineer",
     role: "EMPLOYEE",
     active: true,
+    permissions: { ...DEFAULT_EMPLOYEE_PERMISSIONS },
   },
 ];
 

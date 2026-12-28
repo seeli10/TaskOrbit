@@ -1,3 +1,5 @@
+import { apiRequest } from "./apiClient.js";
+
 const editableFields = [
   "title",
   "description",
@@ -24,9 +26,9 @@ export function createTicket(tickets, values) {
     description: values.description.trim(),
     type: values.type,
     priority: values.priority,
-    status: "TODO",
+    status: values.status ?? "TODO",
     assignedToId: values.assignedToId,
-    iterationId: null,
+    iterationId: values.iterationId ?? null,
     createdAt: now,
     updatedAt: now,
   };
@@ -63,4 +65,42 @@ export function updateTicketIteration(tickets, id, iterationId) {
       ? { ...ticket, iterationId, updatedAt: timestamp() }
       : ticket,
   );
+}
+
+export function listTickets() {
+  return apiRequest("/api/tickets");
+}
+
+export function createTicketApi(values) {
+  return apiRequest("/api/tickets", {
+    method: "POST",
+    body: JSON.stringify(values),
+  });
+}
+
+export function updateTicketApi(id, values) {
+  return apiRequest(`/api/tickets/${id}`, {
+    method: "PUT",
+    body: JSON.stringify(values),
+  });
+}
+
+export function changeTicketStatusApi(id, status) {
+  return apiRequest(`/api/tickets/${id}/status`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+export function moveTicketApi(id, iterationId) {
+  return apiRequest(`/api/tickets/${id}/iteration`, {
+    method: "PATCH",
+    body: JSON.stringify({ iterationId }),
+  });
+}
+
+export function deleteTicketApi(id) {
+  return apiRequest(`/api/tickets/${id}`, {
+    method: "DELETE",
+  });
 }

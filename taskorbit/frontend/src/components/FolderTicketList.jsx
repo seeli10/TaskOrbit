@@ -10,7 +10,7 @@ function formatDate(value) {
   }).format(new Date(`${value}T00:00:00Z`));
 }
 
-function TicketRow({ ticket, users, iterations, onMove, onSelectTicket }) {
+function TicketRow({ ticket, users, iterations, columns, canMoveSprint, onMove, onSelectTicket }) {
   const [targetId, setTargetId] = useState(
     ticket.iterationId === null ? "" : String(ticket.iterationId),
   );
@@ -32,7 +32,7 @@ function TicketRow({ ticket, users, iterations, onMove, onSelectTicket }) {
             {ticket.code}
           </button>
           <TypeBadge type={ticket.type} />
-          <StatusBadge status={ticket.status} />
+          <StatusBadge status={ticket.status} columns={columns} />
         </div>
         <button
           type="button"
@@ -58,8 +58,10 @@ function TicketRow({ ticket, users, iterations, onMove, onSelectTicket }) {
         <select
           id={`move-ticket-${ticket.id}`}
           value={targetId}
+          disabled={!canMoveSprint}
+          title={!canMoveSprint ? "Sprint move restricted by Admin" : undefined}
           onChange={(event) => setTargetId(event.target.value)}
-          className="min-w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
+          className="min-w-36 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-xs text-slate-700 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-400"
         >
           <option value="">Backlog</option>
           {iterations.map((iteration) => (
@@ -68,7 +70,8 @@ function TicketRow({ ticket, users, iterations, onMove, onSelectTicket }) {
         </select>
         <button
           type="button"
-          disabled={!canMove}
+          disabled={!canMoveSprint || !canMove}
+          title={!canMoveSprint ? "Sprint move restricted by Admin" : undefined}
           onClick={() => onMove(ticket, targetId === "" ? null : Number(targetId))}
           className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-2 text-xs font-semibold text-blue-700 transition hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-40"
         >
@@ -84,6 +87,8 @@ export default function FolderTicketList({
   tickets,
   users,
   iterations,
+  columns,
+  canMoveSprint,
   onMove,
   onSelectTicket,
 }) {
@@ -95,6 +100,8 @@ export default function FolderTicketList({
           ticket={ticket}
           users={users}
           iterations={iterations}
+          columns={columns}
+          canMoveSprint={canMoveSprint}
           onMove={onMove}
           onSelectTicket={onSelectTicket}
         />
