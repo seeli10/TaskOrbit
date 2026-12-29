@@ -19,7 +19,6 @@ export default function IterationPage({
   onEditIteration,
   onMoveTicket,
   onSelectTicket,
-  onOpenBoard,
   canCreateEditSprint,
   canMoveSprint,
   loading = false,
@@ -157,8 +156,8 @@ export default function IterationPage({
                   : "Unscheduled tickets without a sprint folder."}
               </p>
             </div>
-            <div className="flex shrink-0 items-center gap-2">
-              {currentIteration && (
+            {currentIteration && (
+              <div className="flex shrink-0 items-center gap-2">
                 <button
                   type="button"
                   disabled={!canCreateEditSprint}
@@ -168,15 +167,8 @@ export default function IterationPage({
                 >
                   Edit Sprint
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => onOpenBoard(currentIteration?.id ?? null)}
-                className="rounded-lg bg-slate-900 px-3 py-2 text-xs font-medium text-white transition hover:bg-slate-800"
-              >
-                Open in Kanban
-              </button>
-            </div>
+              </div>
+            )}
           </div>
 
           {folderTickets.length ? (
