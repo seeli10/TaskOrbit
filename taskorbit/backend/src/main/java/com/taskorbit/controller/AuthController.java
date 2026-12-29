@@ -116,6 +116,10 @@ public class AuthController {
     }
 
     private Map<String, Object> loginResponse(User authenticated) {
+        String actualRole = "ADMIN".equalsIgnoreCase(
+                authenticated.getRole() == null ? "" : authenticated.getRole().trim()
+        ) ? "ADMIN" : "EMPLOYEE";
+
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("message", "Login successful");
@@ -123,7 +127,7 @@ public class AuthController {
         response.put("username", authenticated.getUsername());
         response.put("name", authenticated.getName());
         response.put("email", authenticated.getEmail());
-        response.put("role", authenticated.getRole());
+        response.put("role", actualRole);
         response.put("active", authenticated.isActive());
         response.put("permissions", authenticated.getPermissions());
         return response;

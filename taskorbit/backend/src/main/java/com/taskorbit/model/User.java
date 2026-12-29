@@ -1,5 +1,6 @@
 package com.taskorbit.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -17,6 +18,7 @@ public class User implements UserDetails {
     private String username;
 
     @NotBlank(message = "Please enter both username and password.")
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
     private String password;
 
     private Long id;
@@ -25,6 +27,7 @@ public class User implements UserDetails {
     private String employeeId;
     private String department;
     private String designation;
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
     private String role;
     private boolean active;
     private Map<String, Boolean> permissions;
@@ -62,7 +65,9 @@ public class User implements UserDetails {
     public void setDesignation(String designation) { this.designation = designation; }
 
     public String getRole() { return role; }
-    public void setRole(String role) { this.role = role; }
+    public void setRole(String role) {
+        this.role = role == null ? null : role.trim().toUpperCase();
+    }
 
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }

@@ -93,7 +93,7 @@ export default function App() {
       const authenticatedUser = await getCurrentUser();
       setUser(authenticatedUser);
       setPage(
-        authenticatedUser.role === "ADMIN" ? "employees" : "dashboard",
+        authenticatedUser.role === "ADMIN" ? "admin-dashboard" : "dashboard",
       );
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -453,7 +453,7 @@ export default function App() {
       <LoginPage
         onLogin={(authenticatedUser) => {
           setUser(authenticatedUser);
-          setPage(authenticatedUser.role === "ADMIN" ? "employees" : "dashboard");
+          setPage(authenticatedUser.role === "ADMIN" ? "admin-dashboard" : "dashboard");
           setFullBoard(false);
         }}
       />
