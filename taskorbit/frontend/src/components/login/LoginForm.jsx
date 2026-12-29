@@ -1,11 +1,10 @@
 import { useEffect, useRef, useState } from "react";
-import { AlertCircle, Eye, EyeOff, ShieldCheck, User, X } from "lucide-react";
+import { AlertCircle, Eye, EyeOff, X } from "lucide-react";
 import { login } from "../../services/authService.js";
 
 export default function LoginForm({ onLogin }) {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [selectedRole, setSelectedRole] = useState("EMPLOYEE");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -52,12 +51,6 @@ export default function LoginForm({ onLogin }) {
     try {
       const result = await login(trimmedUsername, password);
       const actualRole = result.role === "ADMIN" ? "ADMIN" : "EMPLOYEE";
-      if (actualRole !== selectedRole) {
-        setErrorMessage(
-          `This account does not have ${selectedRole === "ADMIN" ? "Admin" : "Employee"} access.`,
-        );
-        return;
-      }
       onLogin({
         id: Number.isInteger(result.id) ? result.id : undefined,
         username: result.username,
@@ -82,47 +75,6 @@ export default function LoginForm({ onLogin }) {
 
   return (
     <form className="space-y-4" onSubmit={handleSubmit} aria-busy={loading}>
-      <fieldset>
-        <legend className="mb-2 text-xs font-semibold uppercase tracking-wider text-slate-500">
-          Sign in as
-        </legend>
-        <div className="relative grid grid-cols-2 rounded-xl bg-slate-100 p-1">
-          {[
-            {
-              role: "EMPLOYEE",
-              label: "Employee",
-              Icon: User,
-            },
-            {
-              role: "ADMIN",
-              label: "Admin",
-              Icon: ShieldCheck,
-            },
-          ].map(({ role, label, Icon }) => {
-            const active = selectedRole === role;
-            return (
-              <button
-                key={role}
-                type="button"
-                aria-pressed={active}
-                onClick={() => {
-                  setSelectedRole(role);
-                  setErrorMessage("");
-                  dismissInvalidLoginToast();
-                }}
-                className={`relative z-10 inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2.5 text-sm transition focus:outline-none focus:ring-0 ${
-                  active
-                    ? "bg-white text-slate-900 shadow-sm font-semibold"
-                    : "text-slate-500 hover:text-slate-700 font-medium"
-                }`}
-              >
-                <Icon size={16} aria-hidden="true" />
-                {label}
-              </button>
-            );
-          })}
-        </div>
-      </fieldset>
       <div>
         <label htmlFor="username" className="block text-sm font-medium text-slate-700">Email</label>
         <input
@@ -136,7 +88,7 @@ export default function LoginForm({ onLogin }) {
             dismissInvalidLoginToast();
           }}
           className="mt-1.5 w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm text-slate-900 shadow-sm focus:outline-none focus:ring-0 focus:border-blue-600 placeholder:text-slate-400"
-          placeholder={selectedRole === "ADMIN" ? "admin@boosteredu.in" : "demo@example.com"}
+          placeholder="Enter your email"
           required
           value={username}
         />
@@ -177,14 +129,10 @@ export default function LoginForm({ onLogin }) {
         disabled={loading}
         type="submit"
       >
-        {loading ? (
-          <>
-            <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
-            Signing in
-          </>
-        ) : (
-          selectedRole === "ADMIN" ? "Sign in as Admin" : "Sign in as Employee"
+        {loading && (
+          <span className="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true" />
         )}
+        Sign In
       </button>
 
       {errorMessage && (
