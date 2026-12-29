@@ -1,4 +1,3 @@
-
 package com.taskorbit.integration.repository;
 
 import com.taskorbit.model.BoardModel.Ticket;
@@ -12,11 +11,9 @@ import org.springframework.stereotype.Repository;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
 
 @Repository
 public class TicketRepository {
@@ -47,8 +44,20 @@ public class TicketRepository {
         return tickets.stream().findFirst();
     }
 
-    // Create new ticket
-    public Ticket create(TicketRequest request) {
+    // Next ticket number for the year. The counter only goes up,
+    // so a deleted ticket's number is never reused.
+    public int nextTicketNumber(int year) {
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO ticket_counters (year, last_number)
+                VALUES (?, 1)
+                ON CONFLICT (year) DO UPDATE
+                SET last_number = ticket_counters.last_number + 1
+                RETURNING last_number
+                """, Integer.class, year);
+    }
+
+    // Create new ticket (the code, e.g. B26#001, comes from TicketService)
+    public Ticket create(TicketRequest request, String code) {
 
         String sql = """
                 INSERT INTO tickets
@@ -66,11 +75,7 @@ public class TicketRepository {
                     new String[]{"id"}
             );
 
-            // Generate a unique temporary code
-            String temporaryCode =
-                    "TMP-" + UUID.randomUUID().toString().substring(0, 16);
-
-            ps.setString(1, temporaryCode);
+            ps.setString(1, code);
             ps.setString(2, request.title().trim());
             ps.setString(3,
                     request.description() == null
@@ -100,18 +105,7 @@ public class TicketRepository {
             );
         }
 
-        long id = generatedId.longValue();
-
-        // Generate final ticket code
-        String code = String.format("TKT-%03d", id);
-
-        jdbcTemplate.update(
-                "UPDATE tickets SET code = ? WHERE id = ?",
-                code,
-                id
-        );
-
-        return findById(id).orElseThrow();
+        return findById(generatedId.longValue()).orElseThrow();
     }
 
     // Update ticket
