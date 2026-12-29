@@ -588,7 +588,6 @@ export default function App() {
             selectedIterationId={selectedIterationId}
             onSelectIteration={setSelectedIterationId}
             onNewTicket={openCreateModal}
-            onSelectTicket={openDetails}
             onStatusChange={changeStatus}
             onAddStatus={addStatus}
             onRemoveStatus={removeStatus}

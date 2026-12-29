@@ -13,12 +13,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.ResultSetMetaData;
 import java.sql.SQLException;
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.UUID;
-import java.time.Instant;
-import java.sql.Timestamp;
 
 @Repository
 public class TicketRepository {
@@ -41,7 +40,6 @@ public class TicketRepository {
 
     // Get ticket by ID
     public Optional<Ticket> findById(long id) {
-
         String sql = "SELECT * FROM tickets WHERE id = ?";
 
         List<Ticket> tickets = jdbcTemplate.query(
@@ -53,8 +51,19 @@ public class TicketRepository {
         return tickets.stream().findFirst();
     }
 
+    // Generate next ticket number for the year
+    public int nextTicketNumber(int year) {
+        return jdbcTemplate.queryForObject("""
+                INSERT INTO ticket_counters (year, last_number)
+                VALUES (?, 1)
+                ON CONFLICT (year) DO UPDATE
+                SET last_number = ticket_counters.last_number + 1
+                RETURNING last_number
+                """, Integer.class, year);
+    }
+
     // Create new ticket
-    public Ticket create(TicketRequest request) {
+    public Ticket create(TicketRequest request, String code) {
 
         String sql = """
                 INSERT INTO tickets
@@ -72,11 +81,7 @@ public class TicketRepository {
                     new String[]{"id"}
             );
 
-            String temporaryCode =
-                    "TMP-" + UUID.randomUUID()
-                    .toString().substring(0, 16);
-
-            ps.setString(1, temporaryCode);
+            ps.setString(1, code);
             ps.setString(2, request.title().trim());
 
             ps.setString(
@@ -110,17 +115,7 @@ public class TicketRepository {
             );
         }
 
-        long id = generatedId.longValue();
-
-        String code = String.format("TKT-%03d", id);
-
-        jdbcTemplate.update(
-                "UPDATE tickets SET code = ? WHERE id = ?",
-                code,
-                id
-        );
-
-        return findById(id).orElseThrow();
+        return findById(generatedId.longValue()).orElseThrow();
     }
 
     // Update ticket
@@ -144,15 +139,12 @@ public class TicketRepository {
         int rows = jdbcTemplate.update(
                 sql,
                 request.title().trim(),
-
                 request.description() == null
                         ? ""
                         : request.description().trim(),
-
                 defaultValue(request.type(), "STORY"),
                 defaultValue(request.priority(), "MEDIUM"),
                 defaultValue(request.status(), "TODO"),
-
                 request.assignedToId(),
                 request.iterationId(),
                 id
@@ -165,9 +157,7 @@ public class TicketRepository {
 
     // Delete ticket
     public boolean delete(long id) {
-
         String sql = "DELETE FROM tickets WHERE id = ?";
-
         return jdbcTemplate.update(sql, id) > 0;
     }
 
@@ -236,7 +226,6 @@ public class TicketRepository {
             String value,
             String defaultValue
     ) {
-
         return value == null || value.isBlank()
                 ? defaultValue
                 : value.trim().toUpperCase().replace(' ', '_');

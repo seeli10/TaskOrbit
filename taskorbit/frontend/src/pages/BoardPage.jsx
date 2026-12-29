@@ -12,9 +12,11 @@ import {
 } from "lucide-react";
 import KanbanColumn from "../components/KanbanColumn.jsx";
 import AddStatusModal from "../components/AddStatusModal.jsx";
+import { PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
 import ConfirmModal from "../components/ConfirmModal.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import LoadingState from "../components/LoadingState.jsx";
+import Modal from "../components/Modal.jsx";
 import { MAX_KANBAN_COLUMNS, TICKET_PRIORITIES as PRIORITIES } from "../constants/ui.js";
 
 function formatDate(value) {
@@ -23,6 +25,16 @@ function formatDate(value) {
     day: "numeric",
     timeZone: "UTC",
   }).format(new Date(`${value}T00:00:00Z`));
+}
+
+function formatTimestamp(value) {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "—";
+  return new Intl.DateTimeFormat("en-US", {
+    dateStyle: "medium",
+    timeStyle: "short",
+  }).format(date);
 }
 
 export default function BoardPage({
@@ -34,7 +46,6 @@ export default function BoardPage({
   selectedIterationId,
   onSelectIteration,
   onNewTicket,
-  onSelectTicket,
   onStatusChange,
   onAddStatus,
   onRemoveStatus,
@@ -52,8 +63,17 @@ export default function BoardPage({
   });
   const [addStatusOpen, setAddStatusOpen] = useState(false);
   const [pendingRemoval, setPendingRemoval] = useState(null);
+  const [selectedTicketId, setSelectedTicketId] = useState(null);
   const trackRef = useRef(null);
   const previousColumnCount = useRef(columns.length);
+  const selectedTicket =
+    tickets.find((ticket) => ticket.id === selectedTicketId) ?? null;
+  const selectedTicketAssignee = selectedTicket
+    ? users.find((user) => user.id === selectedTicket.assignedToId)
+    : null;
+  const selectedTicketIteration = selectedTicket
+    ? iterations.find((item) => item.id === selectedTicket.iterationId)
+    : null;
   const iteration =
     iterations.find((item) => item.id === selectedIterationId) ?? null;
   const scopedTickets = useMemo(
@@ -91,6 +111,15 @@ export default function BoardPage({
     }
     previousColumnCount.current = columns.length;
   }, [columns.length]);
+
+  useEffect(() => {
+    if (selectedTicketId === null) return;
+    function handleKeyDown(event) {
+      if (event.key === "Escape") setSelectedTicketId(null);
+    }
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [selectedTicketId]);
 
   function updateFilter(key, value) {
     setFilters((current) => ({ ...current, [key]: value }));
@@ -280,7 +309,7 @@ export default function BoardPage({
             columns={columns}
             tickets={boardTickets.filter((ticket) => ticket.status === column.id)}
             users={users}
-            onSelectTicket={onSelectTicket}
+            onSelectTicket={(ticket) => setSelectedTicketId(ticket.id)}
             onStatusChange={onStatusChange}
             onQuickAdd={(status) => onNewTicket({ status, iterationId: selectedIterationId })}
             onRemoveStatus={setPendingRemoval}
@@ -312,6 +341,102 @@ export default function BoardPage({
             setPendingRemoval(null);
           }}
         />
+      )}
+      {selectedTicket && (
+        <Modal
+          labelledBy="kanban-ticket-details-title"
+          onClose={() => setSelectedTicketId(null)}
+          panelClassName="max-w-2xl p-5 sm:p-6"
+        >
+          <div className="flex items-start justify-between gap-4 border-b border-slate-100 pb-4">
+            <div className="min-w-0 space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="rounded-md border border-blue-200 bg-blue-50 px-2.5 py-1 font-mono text-xs font-bold text-blue-700">
+                  {selectedTicket.code}
+                </span>
+                <TypeBadge type={selectedTicket.type} />
+                <PriorityBadge priority={selectedTicket.priority} />
+                <StatusBadge status={selectedTicket.status} columns={columns} />
+              </div>
+              <h2 id="kanban-ticket-details-title" className="text-xl font-bold tracking-tight text-slate-900">
+                {selectedTicket.title}
+              </h2>
+            </div>
+            <button
+              type="button"
+              onClick={() => setSelectedTicketId(null)}
+              className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-600"
+              aria-label="Close ticket details"
+            >
+              <X size={18} aria-hidden="true" />
+            </button>
+          </div>
+
+          <div className="mt-5 space-y-5">
+            <section aria-labelledby="kanban-ticket-description-heading">
+              <h3 id="kanban-ticket-description-heading" className="mb-1.5 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Description
+              </h3>
+              <p className={`whitespace-pre-wrap text-sm leading-6 ${selectedTicket.description ? "text-slate-700" : "italic text-slate-400"}`}>
+                {selectedTicket.description || "No description provided."}
+              </p>
+            </section>
+
+            <div className="grid gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
+              <label className="block text-xs font-medium text-slate-600">
+                Status
+                <select
+                  value={selectedTicket.status}
+                  onChange={(event) => onStatusChange(selectedTicket, event.target.value)}
+                  className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
+                >
+                  {columns.map((column) => (
+                    <option key={column.id} value={column.id}>{column.label}</option>
+                  ))}
+                </select>
+              </label>
+              <div className="space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Assignee</span>
+                  <span className="font-medium text-slate-800">
+                    {selectedTicketAssignee?.name ?? <span className="italic text-slate-400">Unassigned</span>}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Sprint Folder</span>
+                  <span className="font-medium text-slate-800">
+                    {selectedTicketIteration?.name ?? "Backlog"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-slate-500">Record ID</span>
+                  <span className="font-mono font-medium text-slate-700">#{selectedTicket.id}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid gap-4 border-t border-slate-100 pt-4 text-xs sm:grid-cols-2">
+              <div>
+                <p className="font-medium text-slate-500">Created At</p>
+                <p className="mt-1 text-slate-700">{formatTimestamp(selectedTicket.createdAt)}</p>
+              </div>
+              <div>
+                <p className="font-medium text-slate-500">Updated At</p>
+                <p className="mt-1 text-slate-700">{formatTimestamp(selectedTicket.updatedAt)}</p>
+              </div>
+            </div>
+          </div>
+
+          <div className="mt-5 flex justify-end border-t border-slate-100 pt-4">
+            <button
+              type="button"
+              onClick={() => setSelectedTicketId(null)}
+              className="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+            >
+              Close
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );

@@ -85,3 +85,8 @@ VALUES
     ('TESTING', 'Testing', 'amber', TRUE, 2),
     ('DONE', 'Done', 'emerald', TRUE, 3)
 ON CONFLICT (id) DO NOTHING;
+
+CREATE TABLE IF NOT EXISTS ticket_counters (
+    year INTEGER PRIMARY KEY,
+    last_number INTEGER NOT NULL
+);

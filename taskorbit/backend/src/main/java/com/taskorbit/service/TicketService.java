@@ -6,6 +6,7 @@ import com.taskorbit.model.BoardModel.Ticket;
 import com.taskorbit.model.BoardModel.TicketRequest;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -25,8 +26,16 @@ public class TicketService {
         check(request.priority(), BoardModel.PRIORITIES, "priority");
         check(request.status(), BoardModel.STATUSES, "status");
 
-        // Defaults and ticket code are handled by the repository
-        return ticketRepository.create(request);
+        int year = LocalDate.now().getYear();
+        int number = ticketRepository.nextTicketNumber(year);
+        String code = generateTicketCode(year, number);
+
+        return ticketRepository.create(request, code);
+    }
+
+    // Example: year 2026, number 1 -> B26#001
+    public String generateTicketCode(int year, int number) {
+        return String.format("B%02d#%03d", year % 100, number);
     }
 
     private void check(String value, List<String> allowed, String label) {
