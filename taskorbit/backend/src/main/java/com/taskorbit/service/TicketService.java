@@ -1,9 +1,10 @@
 package com.taskorbit.service;
 
-import com.taskorbit.integration.repository.TicketRepository;
 import com.taskorbit.model.BoardModel;
 import com.taskorbit.model.BoardModel.Ticket;
 import com.taskorbit.model.BoardModel.TicketRequest;
+import com.taskorbit.repository.TicketRepository;
+
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;

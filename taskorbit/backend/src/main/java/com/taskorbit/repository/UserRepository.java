@@ -1,5 +1,5 @@
 
-package com.taskorbit.integration.repository;
+package com.taskorbit.repository;
 
 import com.taskorbit.model.BoardModel.UserCreateRequest;
 import com.taskorbit.model.BoardModel.UserUpdateRequest;

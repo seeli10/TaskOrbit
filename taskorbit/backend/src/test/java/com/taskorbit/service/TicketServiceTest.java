@@ -1,7 +1,8 @@
 package com.taskorbit.service;
 
-import com.taskorbit.integration.repository.TicketRepository;
 import com.taskorbit.model.BoardModel.TicketRequest;
+import com.taskorbit.repository.TicketRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;

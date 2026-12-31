@@ -1,4 +1,4 @@
-package com.taskorbit.integration.repository;
+package com.taskorbit.repository;
 
 import com.taskorbit.model.IterationModel.Iteration;
 import com.taskorbit.model.IterationModel.IterationRequest;

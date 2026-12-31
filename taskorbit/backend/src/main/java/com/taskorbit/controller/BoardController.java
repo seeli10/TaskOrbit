@@ -1,11 +1,7 @@
 
 package com.taskorbit.controller;
 
-import com.taskorbit.integration.repository.IterationRepository;
-import com.taskorbit.integration.repository.StatusConfigRepository;
-import com.taskorbit.integration.repository.TicketRepository;
 import com.taskorbit.service.TicketService;
-import com.taskorbit.integration.repository.UserRepository;
 import com.taskorbit.model.BoardModel;
 import com.taskorbit.model.BoardModel.ActiveRequest;
 import com.taskorbit.model.BoardModel.MoveRequest;
@@ -21,6 +17,10 @@ import com.taskorbit.model.BoardModel.UserSummary;
 import com.taskorbit.model.BoardModel.UserUpdateRequest;
 import com.taskorbit.model.IterationModel.Iteration;
 import com.taskorbit.model.IterationModel.IterationRequest;
+import com.taskorbit.repository.IterationRepository;
+import com.taskorbit.repository.StatusConfigRepository;
+import com.taskorbit.repository.TicketRepository;
+import com.taskorbit.repository.UserRepository;
 import com.taskorbit.model.User;
 
 import jakarta.validation.Valid;

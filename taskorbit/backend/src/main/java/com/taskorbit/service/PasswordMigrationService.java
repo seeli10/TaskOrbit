@@ -1,7 +1,8 @@
 package com.taskorbit.service;
 
-import com.taskorbit.integration.repository.UserRepository;
 import com.taskorbit.model.User;
+import com.taskorbit.repository.UserRepository;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationReadyEvent;

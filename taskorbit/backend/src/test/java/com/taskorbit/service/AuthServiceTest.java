@@ -1,7 +1,8 @@
 package com.taskorbit.service;
 
 import com.taskorbit.model.User;
-import com.taskorbit.integration.repository.UserRepository;
+import com.taskorbit.repository.UserRepository;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;

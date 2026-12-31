@@ -1,8 +1,9 @@
 
 package com.taskorbit.service;
 
-import com.taskorbit.integration.repository.UserRepository;
 import com.taskorbit.model.User;
+import com.taskorbit.repository.UserRepository;
+
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.UserDetailsService;
