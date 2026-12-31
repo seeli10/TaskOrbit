@@ -62,6 +62,7 @@ export default function App() {
   const [fullBoard, setFullBoard] = useState(false);
   const [selectedIterationId, setSelectedIterationId] = useState(null);
   const [selectedTicketId, setSelectedTicketId] = useState(null);
+  const [detailEditMode, setDetailEditMode] = useState(false);
   const [formMode, setFormMode] = useState(null);
   const [iterationFormMode, setIterationFormMode] = useState(null);
   const [toast, setToast] = useState(null);
@@ -162,6 +163,7 @@ export default function App() {
       setPage("dashboard");
       setFullBoard(false);
       setSelectedTicketId(null);
+      setDetailEditMode(false);
       setFormMode(null);
     }
   }
@@ -188,18 +190,26 @@ export default function App() {
       denyAction("Read-only: Edit authority disabled by Admin");
       return;
     }
+    setDetailEditMode(true);
     setFormMode({ type: "edit", ticket });
   }
 
   function openDetails(ticket) {
+    setDetailEditMode(false);
     setSelectedTicketId(ticket.id);
     setPage("details");
     setFullBoard(false);
   }
 
   function openBoard(iterationId) {
+    setDetailEditMode(false);
     setSelectedIterationId(iterationId ?? null);
     setPage("board");
+  }
+
+  function closeTicketForm() {
+    setDetailEditMode(false);
+    setFormMode(null);
   }
 
   async function saveTicket(values) {
@@ -210,7 +220,13 @@ export default function App() {
         return;
       }
       try {
-        const saved = await updateTicketApi(formMode.ticket.id, values);
+        let saved = await updateTicketApi(formMode.ticket.id, values);
+        if (canMoveSprint && values.iterationId !== formMode.ticket.iterationId) {
+          saved = await moveTicketApi(formMode.ticket.id, values.iterationId);
+        }
+        if (values.status !== formMode.ticket.status) {
+          saved = await changeTicketStatusApi(formMode.ticket.id, values.status);
+        }
         setTickets((current) =>
           current.map((ticket) => ticket.id === saved.id ? saved : ticket),
         );
@@ -234,6 +250,7 @@ export default function App() {
         throw error;
       }
     }
+    setDetailEditMode(false);
     setFormMode(null);
   }
 
@@ -602,13 +619,17 @@ export default function App() {
             users={usersList}
             iterations={iterations}
             columns={columns}
-            onBack={() => setPage("trackers")}
+            onBack={() => {
+              setDetailEditMode(false);
+              setPage("trackers");
+            }}
             onEdit={() => openEditModal(selectedTicket)}
             onStatusChange={(status) => changeStatus(selectedTicketId, status)}
             onIterationChange={(iterationId) =>
               changeIteration(selectedTicketId, iterationId)
             }
             onOpenBoard={openBoard}
+            isEditing={detailEditMode}
             canEditTicket={canEditTicket}
             canMoveSprint={canMoveSprint}
           />
@@ -632,8 +653,11 @@ export default function App() {
           ticket={formMode.ticket}
           users={usersList}
           canEdit={canEditTicket}
+          canMoveSprint={canMoveSprint}
+          columns={columns}
+          iterations={iterations}
           initialValues={formMode.initialValues}
-          onClose={() => setFormMode(null)}
+          onClose={closeTicketForm}
           onSubmit={saveTicket}
         />
       )}

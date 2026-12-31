@@ -1,4 +1,5 @@
-import { ArrowLeft, Columns3, LockKeyhole, Pencil } from "lucide-react";
+import { useState } from "react";
+import { ArrowLeft, LockKeyhole, Pencil } from "lucide-react";
 import { PriorityBadge, StatusBadge, TypeBadge } from "../components/Badges.jsx";
 import ErrorState from "../components/ErrorState.jsx";
 import LoadingState from "../components/LoadingState.jsx";
@@ -38,7 +39,16 @@ export default function TicketDetailsPage({
   loading = false,
   error = null,
   onRetry,
+  isEditing,
 }) {
+  const [internalEditMode, setInternalEditMode] = useState(false);
+  const editing = isEditing ?? internalEditMode;
+
+  function startEditing() {
+    setInternalEditMode(true);
+    onEdit();
+  }
+
   if (loading) {
     return <LoadingState label="Loading ticket details..." />;
   }
@@ -83,27 +93,16 @@ export default function TicketDetailsPage({
           <ArrowLeft size={16} aria-hidden="true" />
           Back to Trackers
         </button>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => onOpenBoard(ticket.iterationId)}
-            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
-          >
-            <Columns3 size={15} aria-hidden="true" />
-            <span className="hidden sm:inline">Open in Kanban</span>
-            <span className="sm:hidden">Kanban</span>
-          </button>
-          <button
-            type="button"
-            disabled={!canEditTicket}
-            title={!canEditTicket ? "Read-only: Edit authority disabled by Admin" : undefined}
-            onClick={onEdit}
-            className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            <Pencil size={15} aria-hidden="true" />
-            Edit Ticket
-          </button>
-        </div>
+        <button
+          type="button"
+          disabled={!canEditTicket}
+          title={!canEditTicket ? "Read-only: Edit authority disabled by Admin" : undefined}
+          onClick={startEditing}
+          className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+          <Pencil size={15} aria-hidden="true" />
+          Edit Ticket
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
@@ -139,8 +138,9 @@ export default function TicketDetailsPage({
             Status
             <select
               value={ticket.status}
+              disabled={!editing || !canEditTicket}
               onChange={(event) => onStatusChange(event.target.value)}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100"
+              className={`mt-1.5 w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${editing && canEditTicket ? "" : "appearance-none"}`}
             >
               {columns.map((column) => <option key={column.id} value={column.id}>{column.label}</option>)}
             </select>
@@ -149,9 +149,9 @@ export default function TicketDetailsPage({
             Sprint Folder
             <select
               value={ticket.iterationId ?? ""}
-              disabled={!canMoveSprint}
+              disabled={!editing || !canMoveSprint}
               onChange={(event) => onIterationChange(event.target.value === "" ? null : Number(event.target.value))}
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500"
+              className={`mt-1.5 w-full rounded-lg border border-slate-300 bg-white py-2.5 pl-3 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-3 focus:ring-blue-100 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500 ${editing && canMoveSprint ? "" : "appearance-none"}`}
             >
               <option value="">Backlog</option>
               {iterations.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}

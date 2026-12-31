@@ -12,6 +12,9 @@ export default function TicketFormModal({
   users,
   initialValues,
   canEdit,
+  canMoveSprint = true,
+  columns = [],
+  iterations = [],
   fieldErrors = {},
   onClose,
   onSubmit,
@@ -163,6 +166,36 @@ export default function TicketFormModal({
               )}
             </label>
           </div>
+          {mode === "edit" && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <label className="block text-sm font-medium text-slate-700">
+                Status
+                <select disabled={isReadOnly} name="status" value={values.status} onChange={updateField} className={inputClass}>
+                  {columns.map((column) => (
+                    <option key={column.id} value={column.id}>{column.label}</option>
+                  ))}
+                </select>
+              </label>
+              <label className="block text-sm font-medium text-slate-700">
+                Sprint Folder
+                <select
+                  disabled={isReadOnly || !canMoveSprint}
+                  name="iterationId"
+                  value={values.iterationId ?? ""}
+                  onChange={(event) => setValues((current) => ({
+                    ...current,
+                    iterationId: event.target.value === "" ? null : Number(event.target.value),
+                  }))}
+                  className={`${inputClass} disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500`}
+                >
+                  <option value="">Backlog</option>
+                  {iterations.map((iteration) => (
+                    <option key={iteration.id} value={iteration.id}>{iteration.name}</option>
+                  ))}
+                </select>
+              </label>
+            </div>
+          )}
           <label className="block text-sm font-medium text-slate-700">
             Assignee
             <select
